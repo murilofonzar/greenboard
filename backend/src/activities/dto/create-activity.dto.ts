@@ -8,6 +8,7 @@ import {
   ArrayMinSize,
   ArrayMaxSize,
   IsInt,
+  IsBoolean,
   Min,
   Matches,
   MaxLength,
@@ -58,19 +59,49 @@ export class ActivityMediaDTO {
 export class CreateQuestionDTO {
   @ApiProperty({ example: 'Qual é a tradução de "casa" em inglês?' })
   @IsString()
-  @IsNotEmpty()
   statement: string;
 
   @ApiProperty({ type: [String], example: ['House', 'Tree', 'Car', 'Door'], minItems: 2 })
   @IsArray()
   @ArrayMinSize(2, { message: 'Deve haver no mínimo 2 opções' })
+  @ArrayMaxSize(30)
   @IsString({ each: true })
   options: string[];
 
-  @ApiProperty({ example: 0, description: 'Índice (base 0) da alternativa correta' })
+  @ApiPropertyOptional({ example: 0, description: 'Índice (base 0) da alternativa correta' })
+  @IsOptional()
   @IsInt()
   @Min(0)
-  answer: number;
+  answer?: number;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsBoolean()
+  multipleSelection?: boolean;
+
+  @ApiPropertyOptional({ type: [Number] })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(30)
+  @IsInt({ each: true })
+  @Min(0, { each: true })
+  correctOptions?: number[];
+
+  @ApiPropertyOptional({ type: [String] })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(30)
+  @IsString({ each: true })
+  @MaxLength(2048, { each: true })
+  optionImageUrls?: string[];
+
+  @ApiPropertyOptional({ type: [String] })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(30)
+  @IsString({ each: true })
+  @MaxLength(2048, { each: true })
+  optionAudioUrls?: string[];
 
   @ApiPropertyOptional({ example: '/uploads/3f2b9c1e-1234-4c3a-9d8e-abcdef123456.jpg' })
   @IsOptional()

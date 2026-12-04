@@ -14,30 +14,38 @@ const common_1 = require("@nestjs/common");
 const passport_1 = require("@nestjs/passport");
 const passport_jwt_1 = require("passport-jwt");
 const jwt_secret_1 = require("./jwt-secret");
+const prisma_service_1 = require("../prisma/prisma.service");
 let JwtStrategy = class JwtStrategy extends (0, passport_1.PassportStrategy)(passport_jwt_1.Strategy) {
-    constructor() {
+    prisma;
+    constructor(prisma) {
         super({
             jwtFromRequest: passport_jwt_1.ExtractJwt.fromAuthHeaderAsBearerToken(),
             secretOrKey: (0, jwt_secret_1.getJwtSecret)(),
         });
+        this.prisma = prisma;
     }
     async validate(payload) {
         if (payload.type === 'refresh') {
             throw new common_1.UnauthorizedException('Refresh token não pode ser usado como access token');
         }
+        if (typeof payload.sub !== 'string' || !payload.sub) {
+            throw new common_1.UnauthorizedException('Token de acesso inválido');
+        }
+        const user = await this.prisma.user.findUnique({
+            where: { id: payload.sub },
+            select: { id: true, role: true, educationLevel: true, grade: true, highSchoolYear: true },
+        });
+        if (!user)
+            throw new common_1.UnauthorizedException('Conta não encontrada');
         return {
-            sub: payload.sub,
-            id: payload.sub,
-            role: payload.role,
-            educationLevel: payload.educationLevel,
-            grade: payload.grade,
-            highSchoolYear: payload.highSchoolYear,
+            sub: user.id,
+            ...user,
         };
     }
 };
 exports.JwtStrategy = JwtStrategy;
 exports.JwtStrategy = JwtStrategy = __decorate([
     (0, common_1.Injectable)(),
-    __metadata("design:paramtypes", [])
+    __metadata("design:paramtypes", [prisma_service_1.PrismaService])
 ], JwtStrategy);
 //# sourceMappingURL=jwt.strategy.js.map

@@ -9,6 +9,7 @@ import { ActivitiesModule } from './activities/activities.module';
 import { MediaModule } from './media/media.module';
 import { AllExceptionsFilter } from './common/filters/all-exceptions.filter';
 import { ValidationPipe } from './common/pipes/validation.pipe';
+import { MaintenanceController } from './maintenance/maintenance.controller';
 
 @Module({
   imports: [
@@ -23,6 +24,7 @@ import { ValidationPipe } from './common/pipes/validation.pipe';
     ActivitiesModule,
     MediaModule,
   ],
+  controllers: [MaintenanceController],
   providers: [
     { provide: APP_GUARD, useClass: JwtAuthGuard },
     { provide: APP_GUARD, useClass: RolesGuard },

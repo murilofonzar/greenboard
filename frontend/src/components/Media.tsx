@@ -14,6 +14,7 @@ interface MediaUploadButtonProps {
   label: string;
   onUploaded: (media: MediaUploadResponse) => void;
   className?: string;
+  onPendingChange?: (delta: number) => void;
 }
 
 export function MediaUploadButton({
@@ -21,6 +22,7 @@ export function MediaUploadButton({
   label,
   onUploaded,
   className = "bg-purple-700 hover:bg-purple-600",
+  onPendingChange,
 }: MediaUploadButtonProps) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(false);
@@ -37,11 +39,13 @@ export function MediaUploadButton({
 
     try {
       setUploading(true);
+      onPendingChange?.(1);
       onUploaded(await uploadMedia(file));
     } catch (err) {
       setError(getErrorMessage(err, "Erro ao enviar arquivo"));
     } finally {
       setUploading(false);
+      onPendingChange?.(-1);
       if (inputRef.current) inputRef.current.value = "";
     }
   };
@@ -71,32 +75,72 @@ export function MediaUploadButton({
 interface AudioRecorderButtonProps {
   onUploaded: (media: MediaUploadResponse) => void;
   className?: string;
+  onPendingChange?: (delta: number) => void;
 }
+
+function formatRecordingTime(seconds: number) {
+  return [Math.floor(seconds / 60), seconds % 60]
+    .map((value) => String(value).padStart(2, "0"))
+    .join(":");
+}
+
+type RecordingStatus = "idle" | "requesting" | "recording" | "stopping" | "uploading";
 
 function AudioRecorderButton({
   onUploaded,
   className = "bg-red-700 hover:bg-red-600",
+  onPendingChange,
 }: AudioRecorderButtonProps) {
-  const [recording, setRecording] = useState(false);
-  const [uploading, setUploading] = useState(false);
+  const [status, setStatus] = useState<RecordingStatus>("idle");
+  const [seconds, setSeconds] = useState(0);
+  const [draft, setDraft] = useState<{ file: File; url: string } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const recorderRef = useRef<MediaRecorder | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
-  const chunksRef = useRef<Blob[]>([]);
+  const startedAt = useRef(0);
+  const active = useRef(false);
+  const previewUrl = useRef<string | null>(null);
+  const onUploadedRef = useRef(onUploaded);
 
-  useEffect(() => () => {
-    const recorder = recorderRef.current;
-    if (recorder && recorder.state !== "inactive") {
-      recorder.ondataavailable = null;
-      recorder.onstop = null;
-      recorder.stop();
-    }
-    streamRef.current?.getTracks().forEach((track) => track.stop());
+  useEffect(() => {
+    onUploadedRef.current = onUploaded;
+  }, [onUploaded]);
+
+  useEffect(() => {
+    active.current = true;
+    return () => {
+      active.current = false;
+      const recorder = recorderRef.current;
+      if (recorder) {
+        recorder.ondataavailable = null;
+        recorder.onstop = null;
+        recorder.onerror = null;
+        if (recorder.state !== "inactive") recorder.stop();
+      }
+      streamRef.current?.getTracks().forEach((track) => track.stop());
+      if (previewUrl.current) URL.revokeObjectURL(previewUrl.current);
+    };
   }, []);
+
+  useEffect(() => {
+    if (status !== "recording") return;
+    const interval = window.setInterval(() => {
+      setSeconds(Math.floor((performance.now() - startedAt.current) / 1000));
+    }, 250);
+    return () => window.clearInterval(interval);
+  }, [status]);
 
   const releaseMicrophone = () => {
     streamRef.current?.getTracks().forEach((track) => track.stop());
     streamRef.current = null;
+    recorderRef.current = null;
+  };
+
+  const discard = () => {
+    if (previewUrl.current) URL.revokeObjectURL(previewUrl.current);
+    previewUrl.current = null;
+    setDraft(null);
+    setError(null);
   };
 
   const startRecording = async () => {
@@ -106,15 +150,22 @@ function AudioRecorderButton({
       return;
     }
 
+    setStatus("requesting");
+    setSeconds(0);
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      if (!active.current) {
+        stream.getTracks().forEach((track) => track.stop());
+        return;
+      }
       streamRef.current = stream;
-      chunksRef.current = [];
+      const chunks: Blob[] = [];
 
       const supportedMimeType = [
         "audio/webm;codecs=opus",
         "audio/webm",
         "audio/mp4",
+        "audio/ogg;codecs=opus",
       ].find((mimeType) => MediaRecorder.isTypeSupported(mimeType));
       const recorder = new MediaRecorder(
         stream,
@@ -122,67 +173,117 @@ function AudioRecorderButton({
       );
       recorderRef.current = recorder;
       recorder.ondataavailable = (event) => {
-        if (event.data.size > 0) chunksRef.current.push(event.data);
+        if (event.data.size > 0) chunks.push(event.data);
       };
-      recorder.onstop = async () => {
-        setRecording(false);
+      recorder.onerror = () => {
+        recorder.onstop = null;
         releaseMicrophone();
+        setStatus("idle");
+        setError("A gravação foi interrompida. Tente novamente.");
+      };
+      recorder.onstop = () => {
+        setSeconds(Math.floor((performance.now() - startedAt.current) / 1000));
+        releaseMicrophone();
+        setStatus("idle");
 
-        const recordedMimeType =
-          recorder.mimeType || chunksRef.current[0]?.type || "audio/webm";
-        const mimeType = recordedMimeType.startsWith("audio/mp4")
-          ? "audio/mp4"
-          : "audio/webm";
-        const blob = new Blob(chunksRef.current, { type: mimeType });
-        if (blob.size > MAX_SIZE_MB * 1024 * 1024) {
+        const mimeType = (recorder.mimeType || chunks[0]?.type || "audio/webm").split(";")[0];
+        const extension = { "audio/webm": "webm", "audio/mp4": "m4a", "audio/ogg": "ogg" }[mimeType];
+        if (!extension || !chunks.length) {
+          setError("Não foi possível preparar o áudio. Tente gravar novamente.");
+          return;
+        }
+        const file = new File(chunks, `gravacao-${Date.now()}.${extension}`, { type: mimeType });
+        if (file.size > MAX_SIZE_MB * 1024 * 1024) {
           setError(`Gravação maior que ${MAX_SIZE_MB} MB`);
           return;
         }
-
-        const extension = mimeType.includes("mp4") ? "m4a" : "webm";
-        const file = new File([blob], `gravacao-${Date.now()}.${extension}`, {
-          type: mimeType,
-        });
-        try {
-          setUploading(true);
-          onUploaded(await uploadMedia(file));
-        } catch (err) {
-          setError(getErrorMessage(err, "Erro ao enviar gravação"));
-        } finally {
-          setUploading(false);
-        }
+        const url = URL.createObjectURL(file);
+        previewUrl.current = url;
+        setDraft({ file, url });
       };
 
       recorder.start();
-      setRecording(true);
-    } catch (err) {
+      startedAt.current = performance.now();
+      setStatus("recording");
+    } catch (error) {
       releaseMicrophone();
+      if (!active.current) return;
+      setStatus("idle");
       setError(
-        err instanceof DOMException && err.name === "NotAllowedError"
+        error instanceof DOMException && error.name === "NotAllowedError"
           ? "Permita o acesso ao microfone para gravar."
           : "Não foi possível iniciar a gravação.",
       );
     }
   };
 
+  const uploadRecording = async () => {
+    if (!draft) return;
+    setStatus("uploading");
+    onPendingChange?.(1);
+    setError(null);
+
+    try {
+      const media = await uploadMedia(draft.file);
+      if (active.current) {
+        onUploadedRef.current(media);
+        discard();
+      }
+    } catch (error) {
+      if (active.current) setError(getErrorMessage(error, "Erro ao enviar gravação"));
+    } finally {
+      onPendingChange?.(-1);
+      if (active.current) setStatus("idle");
+    }
+  };
+
+  const actionClass = "rounded-xl px-4 py-2 disabled:opacity-50";
+
   return (
-    <div className="inline-flex flex-col">
-      <button
-        type="button"
-        disabled={uploading}
-        onClick={() => {
-          if (recording) recorderRef.current?.stop();
-          else void startRecording();
-        }}
-        className={`${className} px-4 py-2 rounded-xl disabled:opacity-50`}
-      >
-        {uploading
-          ? "Enviando gravação..."
-          : recording
-            ? "Parar e enviar gravação"
-            : "Gravar áudio"}
-      </button>
-      {error && <span className="text-red-300 text-sm mt-1">{error}</span>}
+    <div className="min-w-0 space-y-2">
+      {!draft && status === "idle" && (
+        <button type="button" onClick={() => void startRecording()} className={`${className} ${actionClass}`}>
+          Gravar áudio
+        </button>
+      )}
+      {status === "requesting" && <p role="status">Aguardando permissão do microfone…</p>}
+      {(status === "recording" || status === "stopping") && (
+        <div className="flex flex-wrap items-center gap-3 rounded-xl bg-red-950 p-2">
+          <span role="status" className="flex items-center gap-2 text-red-100">
+            <span aria-hidden="true" className="h-3 w-3 rounded-full bg-red-400 motion-safe:animate-pulse" />
+            {status === "recording" ? "Gravando" : "Finalizando"}
+          </span>
+          <span aria-label="Tempo de gravação" className="font-mono tabular-nums">{formatRecordingTime(seconds)}</span>
+          <button
+            type="button"
+            disabled={status === "stopping"}
+            onClick={() => {
+              const recorder = recorderRef.current;
+              if (recorder?.state !== "recording") return;
+              setStatus("stopping");
+              recorder.stop();
+            }}
+            className={`${className} ${actionClass}`}
+          >
+            Parar gravação
+          </button>
+        </div>
+      )}
+      {draft && (
+        <div className="space-y-2 rounded-xl bg-black/40 p-3">
+          <p className="text-sm">Prévia da gravação · {formatRecordingTime(seconds)}</p>
+          <audio aria-label="Prévia da gravação" controls src={draft.url} className="w-full max-w-full" />
+          <div className="flex flex-wrap gap-2">
+            <button type="button" disabled={status === "uploading"} onClick={() => void uploadRecording()} className={`bg-green-700 hover:bg-green-600 ${actionClass}`}>
+              {status === "uploading" ? "Enviando…" : "Usar gravação"}
+            </button>
+            <button type="button" disabled={status === "uploading"} onClick={discard} className={`bg-white/10 ${actionClass}`}>
+              Descartar
+            </button>
+          </div>
+        </div>
+      )}
+      {error && <p role="alert" className="text-sm text-red-300">{error}</p>}
     </div>
   );
 }
@@ -191,20 +292,21 @@ interface MediaViewProps {
   type: MediaType;
   url: string;
   caption?: string | null;
+  alt?: string;
 }
 
-export function MediaView({ type, url, caption }: MediaViewProps) {
+export function MediaView({ type, url, caption, alt }: MediaViewProps) {
   return (
     <figure className="bg-black/20 rounded-xl p-3">
       {type === "IMAGE" ? (
         <img
           src={mediaUrl(url)}
-          alt={caption || "Imagem da atividade"}
+          alt={alt || caption || "Imagem da atividade"}
           className="max-h-80 w-auto mx-auto rounded-lg object-contain"
           loading="lazy"
         />
       ) : (
-        <audio controls preload="none" src={mediaUrl(url)} className="w-full">
+        <audio controls preload="none" src={mediaUrl(url)} aria-label={alt} className="w-full">
           Seu navegador não suporta áudio.
         </audio>
       )}
@@ -292,9 +394,10 @@ interface QuestionMediaEditorProps {
   imageUrl?: string | null;
   audioUrl?: string | null;
   onChange: (field: "imageUrl" | "audioUrl", value: string | null) => void;
+  onPendingChange?: (delta: number) => void;
 }
 
-export function QuestionMediaEditor({ imageUrl, audioUrl, onChange }: QuestionMediaEditorProps) {
+export function QuestionMediaEditor({ imageUrl, audioUrl, onChange, onPendingChange }: QuestionMediaEditorProps) {
   return (
     <div className="space-y-3">
       {imageUrl && (
@@ -326,18 +429,21 @@ export function QuestionMediaEditor({ imageUrl, audioUrl, onChange }: QuestionMe
       <div className="flex flex-wrap gap-3">
         <MediaUploadButton
           type="IMAGE"
-          label={imageUrl ? "Trocar imagem" : "+ Imagem na questão"}
+          label={imageUrl ? "Trocar imagem" : "+ Imagem"}
+          onPendingChange={onPendingChange}
           className="bg-indigo-700 hover:bg-indigo-600"
           onUploaded={(m) => onChange("imageUrl", m.url)}
         />
         <MediaUploadButton
           type="AUDIO"
-          label={audioUrl ? "Trocar áudio" : "+ Áudio na questão"}
+          label={audioUrl ? "Trocar áudio" : "+ Áudio"}
+          onPendingChange={onPendingChange}
           className="bg-indigo-700 hover:bg-indigo-600"
           onUploaded={(m) => onChange("audioUrl", m.url)}
         />
         <AudioRecorderButton
           onUploaded={(m) => onChange("audioUrl", m.url)}
+          onPendingChange={onPendingChange}
           className="bg-red-700 hover:bg-red-600"
         />
       </div>

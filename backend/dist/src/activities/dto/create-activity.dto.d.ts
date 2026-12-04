@@ -9,7 +9,11 @@ export declare class ActivityMediaDTO {
 export declare class CreateQuestionDTO {
     statement: string;
     options: string[];
-    answer: number;
+    answer?: number;
+    multipleSelection?: boolean;
+    correctOptions?: number[];
+    optionImageUrls?: string[];
+    optionAudioUrls?: string[];
     imageUrl?: string;
     audioUrl?: string;
 }

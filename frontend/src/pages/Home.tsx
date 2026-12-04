@@ -1,6 +1,7 @@
+import GreenboardBrand from "../components/GreenboardBrand";
 import { useEffect, useState } from "react";
 
-export default function Home({ onStart }: any) {
+export default function Home({ onStart }: { onStart: () => void }) {
   const [text, setText] = useState("");
   const full = "Greenboard";
 
@@ -12,12 +13,16 @@ export default function Home({ onStart }: any) {
       if (i > full.length) clearInterval(interval);
     }, 120);
 
-    setTimeout(() => onStart(), 2000);
-  }, []);
+    const timeout = setTimeout(onStart, 2000);
+    return () => {
+      clearInterval(interval);
+      clearTimeout(timeout);
+    };
+  }, [onStart]);
 
   return (
     <div className="flex items-center justify-center h-screen">
-      <h1 className="text-5xl chalk">{text}</h1>
+      <h1 className="text-5xl chalk"><GreenboardBrand name={text} /></h1>
     </div>
   );
 }

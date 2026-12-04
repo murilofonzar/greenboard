@@ -1,102 +1,98 @@
+import GreenboardBrand from "./GreenboardBrand";
+import { useState } from "react";
 import { getAuth } from "../auth";
-
-const GRADE_LABELS: Record<string, string> = {
-  PRIMEIRO_ANO: "1º ano",
-  SEGUNDO_ANO: "2º ano",
-  TERCEIRO_ANO: "3º ano",
-  QUARTO_ANO: "4º ano",
-  QUINTO_ANO: "5º ano",
-  SEXTO_ANO: "6º ano",
-  SETIMO_ANO: "7º ano",
-  OITAVO_ANO: "8º ano",
-  NONO_ANO: "9º ano",
-};
+import { GRADE_LABELS, HIGH_SCHOOL_LABELS } from "../schoolYears";
+import type { Grade, GuestStudent } from "../types";
 
 interface SidebarProps {
+  page: string;
   setPage: (page: string) => void;
   logout: () => void;
-  guestStudent?: {
-    name: string;
-    gradeGroup: "ANOS_INICIAIS" | "ANOS_FINAIS";
-    grade: string;
-  } | null;
+  guestStudent?: GuestStudent | null;
 }
 
-export default function Sidebar({ setPage, logout, guestStudent }: SidebarProps) {
-  const auth = getAuth();
+export default function Sidebar({ page, setPage, logout, guestStudent }: SidebarProps) {
+  const [expanded, setExpanded] = useState(false);
+  const user = getAuth()?.user;
+  const isProfessor = user?.role === "PROFESSOR";
+  const name = guestStudent?.name ?? user?.name;
+  const initials = name?.trim().split(/\s+/).slice(0, 2).map((part) => [...part][0]).join("").toLocaleUpperCase("pt-BR");
+  const grade = guestStudent
+    ? GRADE_LABELS[guestStudent.grade as Grade]
+    : user?.grade ? GRADE_LABELS[user.grade] : user?.highSchoolYear ? HIGH_SCHOOL_LABELS[user.highSchoolYear] : null;
+  const role = guestStudent ? "Aluno sem conta" : isProfessor ? "Professor" : "Aluno";
+  const links = [{ id: "activities", label: "Atividades" }];
 
-  const isProfessor =
-    auth?.user?.role === "PROFESSOR";
+  if (isProfessor) {
+    links.push(
+      { id: "create", label: "Múltipla escolha" },
+      { id: "createWordSearch", label: "Caça-palavras" },
+      { id: "submissions", label: "Respostas" },
+    );
+  } else {
+    links.push({ id: "results", label: "Resultados" });
+  }
 
   return (
-    <div className="w-64 min-h-screen bg-green-950 text-white p-6 flex flex-col justify-between shadow-2xl">
-      <div>
-        <h1 className="text-3xl chalk mb-10">
-          Greenboard
-        </h1>
-
-        {guestStudent && (
-          <p className="text-sm text-green-200 mb-5">
-            {guestStudent.name}
-            <br />
-            {guestStudent.gradeGroup === "ANOS_INICIAIS"
-              ? "Anos Iniciais"
-              : "Anos Finais"} · {GRADE_LABELS[guestStudent.grade]}
-          </p>
-        )}
-
-        <div className="space-y-3">
-
+    <aside className="shrink-0 bg-green-950 text-white shadow-2xl md:flex md:w-56 md:flex-col lg:w-64">
+      <header className="flex shrink-0 items-center justify-between gap-2 px-4 py-3 md:p-6">
+        <p className="chalk text-2xl md:text-3xl"><GreenboardBrand /></p>
+        <div className="flex items-center gap-2 md:hidden">
           <button
-            onClick={() => setPage("activities")}
-            className="w-full text-left hover:bg-green-800 p-3 rounded-xl transition"
+            type="button"
+            className="rounded-lg px-2 py-2 hover:bg-green-800"
+            aria-expanded={expanded}
+            aria-controls="greenboard-navigation"
+            onClick={() => setExpanded((open) => !open)}
           >
-            Atividades
+            {expanded ? "Fechar menu" : "Menu"}
           </button>
-
-          {!isProfessor && !guestStudent && (
-            <button
-              onClick={() => setPage("results")}
-              className="w-full text-left hover:bg-green-800 p-3 rounded-xl transition"
-            >
-              Resultados
-            </button>
-          )}
-
-          {isProfessor && (
-            <>
-              <button
-                onClick={() => setPage("create")}
-                className="w-full text-left hover:bg-green-800 p-3 rounded-xl transition"
-              >
-                ➕ Múltipla Escolha
-              </button>
-
-              <button
-                onClick={() => setPage("createWordSearch")}
-                className="w-full text-left hover:bg-green-800 p-3 rounded-xl transition"
-              >
-                🔤 Caça Palavras
-              </button>
-
-              <button
-                onClick={() => setPage("submissions")}
-                className="w-full text-left hover:bg-green-800 p-3 rounded-xl transition"
-              >
-                📊 Respostas
-              </button>
-            </>
-          )}
-
+          <button type="button" onClick={logout} className="rounded-lg px-2 py-2 text-red-300 hover:bg-green-800">
+            Sair
+          </button>
         </div>
-      </div>
+      </header>
 
-      <button
-        onClick={logout}
-        className="text-red-400 hover:text-red-300"
+      <nav
+        id="greenboard-navigation"
+        aria-label="Menu principal"
+        className={`${expanded ? "block" : "hidden"} max-h-[55dvh] min-h-0 flex-1 space-y-2 overflow-y-auto px-4 pb-4 md:block md:max-h-none md:px-6`}
       >
-        {guestStudent ? "Sair do modo sem login" : "Sair"}
-      </button>
-    </div>
+        {links.map(({ id, label }) => (
+          <button
+            key={id}
+            type="button"
+            aria-current={page === id ? "page" : undefined}
+            onClick={() => {
+              setPage(id);
+              setExpanded(false);
+            }}
+            className={`w-full rounded-xl p-3 text-left transition hover:bg-green-800 ${page === id ? "bg-green-800 font-semibold" : ""}`}
+          >
+            {label}
+          </button>
+        ))}
+      </nav>
+
+      <footer className={`${expanded ? "block" : "hidden"} shrink-0 border-t border-green-800 p-3 md:block md:p-4`}>
+        {name && (
+          <section aria-label="Perfil" className="flex items-start gap-3 rounded-xl border border-green-700/60 bg-green-900/55 p-3">
+            <span aria-hidden="true" className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-green-200 text-sm font-bold text-green-950">
+              {initials}
+            </span>
+            <div className="min-w-0">
+              <p className="break-words font-semibold leading-snug text-white">{name}</p>
+              {user?.email && <p className="mt-1 break-all text-sm leading-snug text-green-100">{user.email}</p>}
+              <p className="mt-2 text-xs font-medium text-green-200">
+                {role}{grade && ` · ${grade}`}
+              </p>
+            </div>
+          </section>
+        )}
+        <button type="button" onClick={logout} className="mt-2 hidden w-full rounded-xl p-3 text-left text-red-300 hover:bg-green-800 md:block">
+          {guestStudent ? "Sair do modo sem login" : "Sair"}
+        </button>
+      </footer>
+    </aside>
   );
 }

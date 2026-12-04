@@ -1,35 +1,54 @@
 import { useEffect, useState } from "react";
-import { api } from "../api";
+import { api, getErrorMessage } from "../api";
 import Card from "../components/Card";
 import SolveActivity from "./SolveActivity";
 import { getAuth } from "../auth";
+import type { Activity, GuestStudent } from "../types";
+
+interface ActivitiesProps {
+  setPage: (page: string) => void;
+  setSelectedActivity: (activity: Activity) => void;
+  guestStudent: GuestStudent | null;
+  onGuestReceipt: (receipt: string) => void;
+}
 
 export default function Activities({
   setPage,
   setSelectedActivity,
   guestStudent,
-}: any) {
+  onGuestReceipt,
+}: ActivitiesProps) {
   const auth = getAuth();
 
   const isProfessor =
     auth?.user?.role === "PROFESSOR";
 
   const [activities, setActivities] =
-    useState<any[]>([]);
+    useState<Activity[]>([]);
 
   const [selected, setSelected] =
-    useState<any>(null);
-
-  const loadActivities = async () => {
-    const res = guestStudent
-      ? await api.get("/activities/guest", { params: guestStudent })
-      : await api.get("/activities");
-    setActivities(res.data);
-  };
+    useState<Activity | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [revision, setRevision] = useState(0);
 
   useEffect(() => {
-    loadActivities();
-  }, [guestStudent?.name, guestStudent?.gradeGroup, guestStudent?.grade]);
+    const controller = new AbortController();
+    const request = guestStudent
+      ? api.get<Activity[]>("/activities/guest", { params: guestStudent, signal: controller.signal })
+      : api.get<Activity[]>("/activities", { signal: controller.signal });
+
+    void request.then(({ data }) => {
+      if (controller.signal.aborted) return;
+      setActivities(data);
+      setError(null);
+    }).catch((error: unknown) => {
+      if (!controller.signal.aborted) {
+        setError(getErrorMessage(error, "Erro ao carregar atividades"));
+      }
+    });
+
+    return () => controller.abort();
+  }, [guestStudent, revision]);
 
   // Apenas alunos podem abrir a tela de resposta
   if (selected && !isProfessor) {
@@ -37,9 +56,10 @@ export default function Activities({
       <SolveActivity
         activity={selected}
         guestStudent={guestStudent}
+        onGuestReceipt={onGuestReceipt}
         onBack={() => {
           setSelected(null);
-          loadActivities();
+          setRevision((value) => value + 1);
         }}
       />
     );
@@ -48,11 +68,13 @@ export default function Activities({
   return (
     <div className="p-8 text-white min-h-screen">
 
-      <h1 className="text-4xl chalk mb-8">
+      <h1 className="page-title mb-8">
         Atividades
       </h1>
 
-      {activities.length === 0 ? (
+      {error && <p role="alert" className="mb-4 text-red-200">{error}</p>}
+
+      {activities.length === 0 && !error ? (
         <p>
           Nenhuma atividade encontrada.
         </p>
@@ -121,7 +143,7 @@ export default function Activities({
                                 "Atividade publicada!"
                               );
 
-                              loadActivities();
+                              setRevision((value) => value + 1);
                             } catch {
                               alert(
                                 "Erro ao publicar atividade"

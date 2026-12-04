@@ -90,16 +90,6 @@ __decorate([
     __metadata("design:type", String)
 ], RegisterStudentDTO.prototype, "highSchoolYear", void 0);
 class RegisterProfessorDTO extends BaseRegisterDTO {
-    accessCode;
 }
 exports.RegisterProfessorDTO = RegisterProfessorDTO;
-__decorate([
-    (0, swagger_1.ApiPropertyOptional)({
-        example: 'CODIGO-DA-ESCOLA',
-        description: 'Código de acesso para cadastro de professores. Obrigatório apenas se PROFESSOR_REGISTRATION_CODE estiver definido no servidor.',
-    }),
-    (0, class_validator_1.IsOptional)(),
-    (0, class_validator_1.IsString)(),
-    __metadata("design:type", String)
-], RegisterProfessorDTO.prototype, "accessCode", void 0);
 //# sourceMappingURL=register.dto.js.map

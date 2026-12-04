@@ -1,5 +1,7 @@
 # Greenboard - Sistema de Gestão de Atividades Educacionais Bilíngues
 
+A instalação atual, o Swagger e a coleção Postman estão no [README principal](README.md) e no [guia da API](docs/API.md).
+
 ## 🎯 Visão Geral
 
 Greenboard é um sistema web moderno para criar, gerenciar e responder atividades educacionais bilíngues. O sistema suporta dois tipos de atividades:
@@ -46,7 +48,7 @@ Greenboard é um sistema web moderno para criar, gerenciar e responder atividade
 
 ### Pré-requisitos
 
-- Node.js 18+
+- Node.js 22.12+
 - PostgreSQL 15+
 - npm ou yarn
 
@@ -104,7 +106,6 @@ DATABASE_URL=postgresql://postgres:postgres@localhost:5432/edu_platform
 
 # JWT
 JWT_SECRET=your-super-secret-key
-JWT_EXPIRATION=15m
 
 # Server
 PORT=3000
@@ -171,7 +172,7 @@ frontend/
 
 ```
 POST   /auth/register/student    # Cadastrar aluno
-POST   /auth/register/professor  # Cadastrar professor (accessCode se PROFESSOR_REGISTRATION_CODE estiver definido)
+POST   /auth/register/professor  # Cadastrar professor
 POST   /auth/login               # Fazer login
 POST   /auth/refresh             # Renovar access token
 GET    /auth/me                  # Usuário autenticado

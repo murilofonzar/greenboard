@@ -1,15 +1,15 @@
 import { useState } from "react";
+import type { ChangeEvent } from "react";
 import { api, getErrorMessage } from "../api";
 import Button from "../components/Button";
 
-export default function Register({ goLogin }: any) {
-  const [form, setForm] = useState<any>({
+export default function Register({ goLogin }: { goLogin: () => void }) {
+  const [form, setForm] = useState({
     name: "",
     email: "",
     password: "",
     role: "ALUNO",
     birthDate: "",
-    accessCode: "",
 
     educationLevel: "ENSINO_FUNDAMENTAL",
 
@@ -17,7 +17,7 @@ export default function Register({ goLogin }: any) {
     highSchoolYear: "PRIMEIRO",
   });
 
-  const handle = (e: any) => {
+  const handle = (e: ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
     setForm({
       ...form,
       [e.target.name]: e.target.value,
@@ -37,10 +37,7 @@ export default function Register({ goLogin }: any) {
 
     try {
       if (isProfessor) {
-        await api.post("/auth/register/professor", {
-          ...base,
-          ...(form.accessCode && { accessCode: form.accessCode }),
-        });
+        await api.post("/auth/register/professor", base);
       } else {
         await api.post("/auth/register/student", {
           ...base,
@@ -63,7 +60,7 @@ export default function Register({ goLogin }: any) {
     <div className="min-h-screen flex items-center justify-center px-4">
       <div className="bg-black/70 backdrop-blur-md p-8 rounded-2xl w-full max-w-xl text-white">
 
-        <h1 className="chalk text-4xl mb-6 text-center">
+        <h1 className="page-title mb-6 text-center">
           Criar Conta
         </h1>
 
@@ -106,15 +103,6 @@ export default function Register({ goLogin }: any) {
             <option value="ALUNO">Aluno</option>
             <option value="PROFESSOR">Professor</option>
           </select>
-
-          {form.role === "PROFESSOR" && (
-            <input
-              name="accessCode"
-              placeholder="Código de acesso do professor (se exigido pela escola)"
-              className="w-full p-3 rounded text-black"
-              onChange={handle}
-            />
-          )}
 
           {form.role === "ALUNO" && (
             <>

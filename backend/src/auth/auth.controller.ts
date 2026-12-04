@@ -7,7 +7,6 @@ import {
   ApiOkResponse,
   ApiBadRequestResponse,
   ApiUnauthorizedResponse,
-  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { AuthService } from './auth.service';
 import { RegisterProfessorDTO, RegisterStudentDTO } from './dto/register.dto';
@@ -40,14 +39,9 @@ export class AuthController {
   @Public()
   @Throttle(CREDENTIALS_THROTTLE)
   @Post('register/professor')
-  @ApiOperation({
-    summary: 'Cadastrar professor',
-    description:
-      'Se a variável PROFESSOR_REGISTRATION_CODE estiver configurada no servidor, o campo `accessCode` é obrigatório.',
-  })
+  @ApiOperation({ summary: 'Cadastrar professor' })
   @ApiCreatedResponse({ type: AuthResponseDTO, description: 'Professor cadastrado e autenticado' })
   @ApiBadRequestResponse({ description: 'Dados inválidos ou email já cadastrado' })
-  @ApiForbiddenResponse({ description: 'Código de acesso inválido' })
   registerProfessor(@Body() body: RegisterProfessorDTO) {
     return this.service.registerProfessor(body);
   }

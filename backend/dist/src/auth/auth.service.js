@@ -47,7 +47,6 @@ exports.AuthService = void 0;
 const common_1 = require("@nestjs/common");
 const jwt_1 = require("@nestjs/jwt");
 const bcrypt = __importStar(require("bcrypt"));
-const crypto_1 = require("crypto");
 const prisma_service_1 = require("../prisma/prisma.service");
 const client_1 = require("@prisma/client");
 const INITIAL_GRADES = [
@@ -77,7 +76,6 @@ let AuthService = AuthService_1 = class AuthService {
         });
     }
     async registerProfessor(data) {
-        this.assertProfessorAccessCode(data.accessCode);
         return this.createUser({
             name: data.name,
             email: data.email,
@@ -134,15 +132,6 @@ let AuthService = AuthService_1 = class AuthService {
             gradeGroup: client_1.GradeGroup.ENSINO_MEDIO,
             highSchoolYear: data.highSchoolYear,
         };
-    }
-    assertProfessorAccessCode(accessCode) {
-        const expected = process.env.PROFESSOR_REGISTRATION_CODE;
-        if (!expected)
-            return;
-        const digest = (value) => (0, crypto_1.createHash)('sha256').update(value).digest();
-        if (!accessCode || !(0, crypto_1.timingSafeEqual)(digest(accessCode), digest(expected))) {
-            throw new common_1.ForbiddenException('Código de acesso de professor inválido');
-        }
     }
     async login(email, password) {
         const user = await this.prisma.user.findUnique({

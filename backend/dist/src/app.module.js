@@ -18,6 +18,7 @@ const activities_module_1 = require("./activities/activities.module");
 const media_module_1 = require("./media/media.module");
 const all_exceptions_filter_1 = require("./common/filters/all-exceptions.filter");
 const validation_pipe_1 = require("./common/pipes/validation.pipe");
+const maintenance_controller_1 = require("./maintenance/maintenance.controller");
 let AppModule = class AppModule {
 };
 exports.AppModule = AppModule;
@@ -35,6 +36,7 @@ exports.AppModule = AppModule = __decorate([
             activities_module_1.ActivitiesModule,
             media_module_1.MediaModule,
         ],
+        controllers: [maintenance_controller_1.MaintenanceController],
         providers: [
             { provide: core_1.APP_GUARD, useClass: jwt_auth_guard_1.JwtAuthGuard },
             { provide: core_1.APP_GUARD, useClass: roles_guard_1.RolesGuard },

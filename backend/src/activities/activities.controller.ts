@@ -12,6 +12,7 @@ import {
   UseGuards,
   HttpCode,
   HttpStatus,
+  StreamableFile,
 } from '@nestjs/common';
 import {
   ApiTags,
@@ -20,6 +21,7 @@ import {
   ApiBearerAuth,
   ApiParam,
   ApiUnauthorizedResponse,
+  ApiProduces,
 } from '@nestjs/swagger';
 import { ActivitiesService } from './activities.service';
 import {
@@ -28,6 +30,7 @@ import {
 } from './dto/create-activity.dto';
 import {
   GuestActivityQueryDTO,
+  GuestResultsDTO,
   GuestSubmitActivityDTO,
   SubmitActivityDTO,
   CorrectSubmissionDTO,
@@ -84,6 +87,14 @@ export class ActivitiesController {
     );
   }
 
+  @Public()
+  @Post('results/guest')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Obter resultados de visitante pelos comprovantes de entrega' })
+  guestResults(@Body() dto: GuestResultsDTO) {
+    return this.service.getGuestResults(dto);
+  }
+
   @Get('results/student')
   @Roles('ALUNO')
   @ApiOperation({ summary: 'Obter resultados do aluno' })
@@ -98,6 +109,19 @@ export class ActivitiesController {
   @ApiResponse({ status: 200, description: 'Resultados dos alunos' })
   professorResults(@Req() req: any, @Query() query: PaginationQueryDTO) {
     return this.service.getProfessorResults(req.user.sub, query.skip, query.take);
+  }
+
+  @Get('results/professor/export')
+  @Roles('PROFESSOR')
+  @ApiOperation({ summary: 'Exportar entregas e gabarito das atividades do professor em CSV' })
+  @ApiProduces('text/csv')
+  @ApiResponse({ status: 200, description: 'Arquivo CSV em UTF-8', schema: { type: 'string', format: 'binary' } })
+  async exportProfessorResults(@Req() req: any) {
+    const csv = await this.service.exportProfessorResults(req.user.sub);
+    return new StreamableFile(Buffer.from(csv, 'utf8'), {
+      type: 'text/csv; charset=utf-8',
+      disposition: 'attachment; filename="greenboard-respostas.csv"',
+    });
   }
 
   @Get(':id')
@@ -117,7 +141,7 @@ export class ActivitiesController {
     @Param('id', ParseUUIDPipe) id: string,
     @Query() query: GuestActivityQueryDTO,
   ) {
-    return this.service.findOneForGuest(id, query.gradeGroup, query.grade);
+    return this.service.findOneForGuest(id, query.name, query.gradeGroup, query.grade);
   }
 
   @Put(':id')
@@ -185,6 +209,13 @@ export class ActivitiesController {
     @Body() dto: GuestSubmitActivityDTO,
   ) {
     return this.service.submitGuest(id, dto);
+  }
+
+  @Post('submission/:id/guest-receipt')
+  @Roles('PROFESSOR')
+  @ApiOperation({ summary: 'Gerar um código de consulta para uma entrega de visitante' })
+  issueGuestReceipt(@Param('id', ParseUUIDPipe) id: string, @Req() req: any) {
+    return this.service.issueGuestReceipt(id, req.user.sub);
   }
 
   @Post('submission/:id/correct')

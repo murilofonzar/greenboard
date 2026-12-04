@@ -36,17 +36,27 @@ let ActivitiesController = class ActivitiesController {
     findGuestActivities(query) {
         return this.service.findGuestActivities(query.name, query.gradeGroup, query.grade);
     }
+    guestResults(dto) {
+        return this.service.getGuestResults(dto);
+    }
     studentResults(req, query) {
         return this.service.getStudentResults(req.user.sub, query.skip, query.take);
     }
     professorResults(req, query) {
         return this.service.getProfessorResults(req.user.sub, query.skip, query.take);
     }
+    async exportProfessorResults(req) {
+        const csv = await this.service.exportProfessorResults(req.user.sub);
+        return new common_1.StreamableFile(Buffer.from(csv, 'utf8'), {
+            type: 'text/csv; charset=utf-8',
+            disposition: 'attachment; filename="greenboard-respostas.csv"',
+        });
+    }
     getOne(id, req) {
         return this.service.findOneForUser(id, req.user.sub, req.user.role);
     }
     getOneForGuest(id, query) {
-        return this.service.findOneForGuest(id, query.gradeGroup, query.grade);
+        return this.service.findOneForGuest(id, query.name, query.gradeGroup, query.grade);
     }
     update(id, dto, req) {
         return this.service.update(id, req.user.sub, dto);
@@ -62,6 +72,9 @@ let ActivitiesController = class ActivitiesController {
     }
     submitGuest(id, dto) {
         return this.service.submitGuest(id, dto);
+    }
+    issueGuestReceipt(id, req) {
+        return this.service.issueGuestReceipt(id, req.user.sub);
     }
     correct(id, body, req) {
         return this.service.correctSubmission(id, req.user.sub, body);
@@ -110,6 +123,16 @@ __decorate([
     __metadata("design:returntype", void 0)
 ], ActivitiesController.prototype, "findGuestActivities", null);
 __decorate([
+    (0, public_decorator_1.Public)(),
+    (0, common_1.Post)('results/guest'),
+    (0, common_1.HttpCode)(common_1.HttpStatus.OK),
+    (0, swagger_1.ApiOperation)({ summary: 'Obter resultados de visitante pelos comprovantes de entrega' }),
+    __param(0, (0, common_1.Body)()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [submit_activity_dto_1.GuestResultsDTO]),
+    __metadata("design:returntype", void 0)
+], ActivitiesController.prototype, "guestResults", null);
+__decorate([
     (0, common_1.Get)('results/student'),
     (0, roles_decorator_1.Roles)('ALUNO'),
     (0, swagger_1.ApiOperation)({ summary: 'Obter resultados do aluno' }),
@@ -131,6 +154,17 @@ __decorate([
     __metadata("design:paramtypes", [Object, pagination_query_dto_1.PaginationQueryDTO]),
     __metadata("design:returntype", void 0)
 ], ActivitiesController.prototype, "professorResults", null);
+__decorate([
+    (0, common_1.Get)('results/professor/export'),
+    (0, roles_decorator_1.Roles)('PROFESSOR'),
+    (0, swagger_1.ApiOperation)({ summary: 'Exportar entregas e gabarito das atividades do professor em CSV' }),
+    (0, swagger_1.ApiProduces)('text/csv'),
+    (0, swagger_1.ApiResponse)({ status: 200, description: 'Arquivo CSV em UTF-8', schema: { type: 'string', format: 'binary' } }),
+    __param(0, (0, common_1.Req)()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object]),
+    __metadata("design:returntype", Promise)
+], ActivitiesController.prototype, "exportProfessorResults", null);
 __decorate([
     (0, common_1.Get)(':id'),
     (0, swagger_1.ApiParam)({ name: 'id', format: 'uuid' }),
@@ -227,6 +261,16 @@ __decorate([
     __metadata("design:paramtypes", [String, submit_activity_dto_1.GuestSubmitActivityDTO]),
     __metadata("design:returntype", void 0)
 ], ActivitiesController.prototype, "submitGuest", null);
+__decorate([
+    (0, common_1.Post)('submission/:id/guest-receipt'),
+    (0, roles_decorator_1.Roles)('PROFESSOR'),
+    (0, swagger_1.ApiOperation)({ summary: 'Gerar um código de consulta para uma entrega de visitante' }),
+    __param(0, (0, common_1.Param)('id', common_1.ParseUUIDPipe)),
+    __param(1, (0, common_1.Req)()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [String, Object]),
+    __metadata("design:returntype", void 0)
+], ActivitiesController.prototype, "issueGuestReceipt", null);
 __decorate([
     (0, common_1.Post)('submission/:id/correct'),
     (0, roles_decorator_1.Roles)('PROFESSOR'),

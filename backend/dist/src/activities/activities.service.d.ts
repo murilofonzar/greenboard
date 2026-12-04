@@ -1,16 +1,8 @@
 import { PrismaService } from '../prisma/prisma.service';
+import { activityRelations as ACTIVITY_INCLUDE } from './activity-relations';
 import { CreateActivityDTO, UpdateActivityDTO } from './dto/create-activity.dto';
-import { GuestSubmitActivityDTO, SubmitActivityDTO, CorrectSubmissionDTO } from './dto/submit-activity.dto';
+import { GuestSubmitActivityDTO, GuestResultsDTO, SubmitActivityDTO, CorrectSubmissionDTO } from './dto/submit-activity.dto';
 import { Grade, GradeGroup, Prisma } from '@prisma/client';
-declare const ACTIVITY_INCLUDE: {
-    questions: true;
-    wordSearch: true;
-    media: {
-        orderBy: {
-            order: "asc";
-        };
-    };
-};
 type ActivityWithRelations = Prisma.ActivityGetPayload<{
     include: typeof ACTIVITY_INCLUDE;
 }>;
@@ -24,6 +16,11 @@ export declare class ActivitiesService {
             statement: string;
             options: string[];
             answer: number;
+            position: number;
+            multipleSelection: boolean;
+            correctOptions: number[];
+            optionImageUrls: string[];
+            optionAudioUrls: string[];
             imageUrl: string | null;
             audioUrl: string | null;
             activityId: string;
@@ -42,10 +39,10 @@ export declare class ActivitiesService {
             createdAt: Date;
             type: import(".prisma/client").$Enums.MediaType;
             activityId: string;
+            order: number;
             url: string;
             caption: string | null;
             mimeType: string | null;
-            order: number;
         }[];
     } & {
         id: string;
@@ -58,6 +55,8 @@ export declare class ActivitiesService {
         description: string;
         type: import(".prisma/client").$Enums.ActivityType;
         status: import(".prisma/client").$Enums.ActivityStatus;
+        guestNames: string[];
+        guestNameKeys: string[];
         updatedAt: Date;
         professorId: string;
     }>;
@@ -66,28 +65,27 @@ export declare class ActivitiesService {
             id: string;
             statement: string;
             options: string[];
+            position: number;
+            multipleSelection: boolean;
+            optionImageUrls: string[];
+            optionAudioUrls: string[];
             imageUrl: string | null;
             audioUrl: string | null;
             activityId: string;
         }[];
         wordSearch: {
-            id: string;
-            createdAt: Date;
             grid: string[];
             words: string[];
-            orientation: string[];
-            positions: string[];
-            activityId: string;
         } | null;
         media: {
             id: string;
             createdAt: Date;
             type: import(".prisma/client").$Enums.MediaType;
             activityId: string;
+            order: number;
             url: string;
             caption: string | null;
             mimeType: string | null;
-            order: number;
         }[];
         id: string;
         educationLevel: import(".prisma/client").$Enums.EducationLevel;
@@ -107,28 +105,27 @@ export declare class ActivitiesService {
             id: string;
             statement: string;
             options: string[];
+            position: number;
+            multipleSelection: boolean;
+            optionImageUrls: string[];
+            optionAudioUrls: string[];
             imageUrl: string | null;
             audioUrl: string | null;
             activityId: string;
         }[];
         wordSearch: {
-            id: string;
-            createdAt: Date;
             grid: string[];
             words: string[];
-            orientation: string[];
-            positions: string[];
-            activityId: string;
         } | null;
         media: {
             id: string;
             createdAt: Date;
             type: import(".prisma/client").$Enums.MediaType;
             activityId: string;
+            order: number;
             url: string;
             caption: string | null;
             mimeType: string | null;
-            order: number;
         }[];
         id: string;
         educationLevel: import(".prisma/client").$Enums.EducationLevel;
@@ -143,33 +140,32 @@ export declare class ActivitiesService {
         updatedAt: Date;
         professorId: string;
     }[]>;
-    findOneForGuest(id: string, gradeGroup: GradeGroup, grade: Grade): Promise<{
+    findOneForGuest(id: string, name: string, gradeGroup: GradeGroup, grade: Grade): Promise<{
         questions: {
             id: string;
             statement: string;
             options: string[];
+            position: number;
+            multipleSelection: boolean;
+            optionImageUrls: string[];
+            optionAudioUrls: string[];
             imageUrl: string | null;
             audioUrl: string | null;
             activityId: string;
         }[];
         wordSearch: {
-            id: string;
-            createdAt: Date;
             grid: string[];
             words: string[];
-            orientation: string[];
-            positions: string[];
-            activityId: string;
         } | null;
         media: {
             id: string;
             createdAt: Date;
             type: import(".prisma/client").$Enums.MediaType;
             activityId: string;
+            order: number;
             url: string;
             caption: string | null;
             mimeType: string | null;
-            order: number;
         }[];
         id: string;
         educationLevel: import(".prisma/client").$Enums.EducationLevel;
@@ -184,33 +180,33 @@ export declare class ActivitiesService {
         updatedAt: Date;
         professorId: string;
     }>;
+    private getGuestActivityFilter;
     findOneForUser(id: string, userId: string, userRole: string): Promise<{
         questions: {
             id: string;
             statement: string;
             options: string[];
+            position: number;
+            multipleSelection: boolean;
+            optionImageUrls: string[];
+            optionAudioUrls: string[];
             imageUrl: string | null;
             audioUrl: string | null;
             activityId: string;
         }[];
         wordSearch: {
-            id: string;
-            createdAt: Date;
             grid: string[];
             words: string[];
-            orientation: string[];
-            positions: string[];
-            activityId: string;
         } | null;
         media: {
             id: string;
             createdAt: Date;
             type: import(".prisma/client").$Enums.MediaType;
             activityId: string;
+            order: number;
             url: string;
             caption: string | null;
             mimeType: string | null;
-            order: number;
         }[];
         id: string;
         educationLevel: import(".prisma/client").$Enums.EducationLevel;
@@ -234,6 +230,11 @@ export declare class ActivitiesService {
             statement: string;
             options: string[];
             answer: number;
+            position: number;
+            multipleSelection: boolean;
+            correctOptions: number[];
+            optionImageUrls: string[];
+            optionAudioUrls: string[];
             imageUrl: string | null;
             audioUrl: string | null;
             activityId: string;
@@ -252,10 +253,10 @@ export declare class ActivitiesService {
             createdAt: Date;
             type: import(".prisma/client").$Enums.MediaType;
             activityId: string;
+            order: number;
             url: string;
             caption: string | null;
             mimeType: string | null;
-            order: number;
         }[];
     } & {
         id: string;
@@ -268,6 +269,8 @@ export declare class ActivitiesService {
         description: string;
         type: import(".prisma/client").$Enums.ActivityType;
         status: import(".prisma/client").$Enums.ActivityStatus;
+        guestNames: string[];
+        guestNameKeys: string[];
         updatedAt: Date;
         professorId: string;
     }>;
@@ -282,6 +285,8 @@ export declare class ActivitiesService {
         description: string;
         type: import(".prisma/client").$Enums.ActivityType;
         status: import(".prisma/client").$Enums.ActivityStatus;
+        guestNames: string[];
+        guestNameKeys: string[];
         updatedAt: Date;
         professorId: string;
     }>;
@@ -293,7 +298,10 @@ export declare class ActivitiesService {
         guestClass: string | null;
         guestGradeGroup: import(".prisma/client").$Enums.GradeGroup | null;
         guestGrade: import(".prisma/client").$Enums.Grade | null;
+        guestNameKey: string | null;
+        guestResultHash: string | null;
         answers: number[];
+        selectedOptions: Prisma.JsonValue | null;
         foundWords: string[];
         score: number | null;
         feedback: string | null;
@@ -303,21 +311,10 @@ export declare class ActivitiesService {
     }>;
     submitGuest(activityId: string, dto: GuestSubmitActivityDTO): Promise<{
         id: string;
-        createdAt: Date;
-        status: import(".prisma/client").$Enums.SubmissionStatus;
-        guestName: string | null;
-        guestClass: string | null;
-        guestGradeGroup: import(".prisma/client").$Enums.GradeGroup | null;
-        guestGrade: import(".prisma/client").$Enums.Grade | null;
-        answers: number[];
-        foundWords: string[];
-        score: number | null;
-        feedback: string | null;
-        correctedAt: Date | null;
-        studentId: string | null;
-        activityId: string;
+        receipt: string;
     }>;
     private assertGuestGradeGroup;
+    private assertFundamentalGradeGroup;
     private submitAnswers;
     private submitMultipleChoice;
     private submitWordSearch;
@@ -332,10 +329,12 @@ export declare class ActivitiesService {
         description: string;
         type: import(".prisma/client").$Enums.ActivityType;
         status: import(".prisma/client").$Enums.ActivityStatus;
+        guestNames: string[];
+        guestNameKeys: string[];
         updatedAt: Date;
         professorId: string;
     }>;
-    getStudentResults(studentId: string, skip?: number, take?: number): Promise<({
+    getStudentResults(studentId: string, skip?: number, take?: number): Promise<{
         activity: {
             id: string;
             educationLevel: import(".prisma/client").$Enums.EducationLevel;
@@ -350,7 +349,6 @@ export declare class ActivitiesService {
             updatedAt: Date;
             professorId: string;
         };
-    } & {
         id: string;
         createdAt: Date;
         status: import(".prisma/client").$Enums.SubmissionStatus;
@@ -358,21 +356,49 @@ export declare class ActivitiesService {
         guestClass: string | null;
         guestGradeGroup: import(".prisma/client").$Enums.GradeGroup | null;
         guestGrade: import(".prisma/client").$Enums.Grade | null;
+        guestNameKey: string | null;
+        guestResultHash: string | null;
         answers: number[];
+        selectedOptions: Prisma.JsonValue | null;
         foundWords: string[];
         score: number | null;
         feedback: string | null;
         correctedAt: Date | null;
         studentId: string | null;
         activityId: string;
-    })[]>;
-    getProfessorResults(professorId: string, skip?: number, take?: number): Promise<({
+    }[]>;
+    getGuestResults(dto: GuestResultsDTO): Promise<{
+        id: string;
+        createdAt: Date;
+        status: import(".prisma/client").$Enums.SubmissionStatus;
+        activity: {
+            title: string;
+            description: string;
+            type: import(".prisma/client").$Enums.ActivityType;
+            _count: {
+                questions: number;
+            };
+        };
+        score: number | null;
+        feedback: string | null;
+        correctedAt: Date | null;
+    }[]>;
+    issueGuestReceipt(id: string, professorId: string): Promise<{
+        receipt: string;
+    }>;
+    getProfessorResults(professorId: string, skip?: number, take?: number): Promise<{
+        hasGuestReceipt: boolean;
         activity: {
             questions: {
                 id: string;
                 statement: string;
                 options: string[];
                 answer: number;
+                position: number;
+                multipleSelection: boolean;
+                correctOptions: number[];
+                optionImageUrls: string[];
+                optionAudioUrls: string[];
                 imageUrl: string | null;
                 audioUrl: string | null;
                 activityId: string;
@@ -391,10 +417,10 @@ export declare class ActivitiesService {
                 createdAt: Date;
                 type: import(".prisma/client").$Enums.MediaType;
                 activityId: string;
+                order: number;
                 url: string;
                 caption: string | null;
                 mimeType: string | null;
-                order: number;
             }[];
         } & {
             id: string;
@@ -407,6 +433,8 @@ export declare class ActivitiesService {
             description: string;
             type: import(".prisma/client").$Enums.ActivityType;
             status: import(".prisma/client").$Enums.ActivityStatus;
+            guestNames: string[];
+            guestNameKeys: string[];
             updatedAt: Date;
             professorId: string;
         };
@@ -418,7 +446,6 @@ export declare class ActivitiesService {
             grade: import(".prisma/client").$Enums.Grade | null;
             highSchoolYear: import(".prisma/client").$Enums.HighSchoolGrade | null;
         } | null;
-    } & {
         id: string;
         createdAt: Date;
         status: import(".prisma/client").$Enums.SubmissionStatus;
@@ -426,14 +453,18 @@ export declare class ActivitiesService {
         guestClass: string | null;
         guestGradeGroup: import(".prisma/client").$Enums.GradeGroup | null;
         guestGrade: import(".prisma/client").$Enums.Grade | null;
+        guestNameKey: string | null;
         answers: number[];
+        selectedOptions: Prisma.JsonValue | null;
         foundWords: string[];
         score: number | null;
         feedback: string | null;
         correctedAt: Date | null;
         studentId: string | null;
         activityId: string;
-    })[]>;
+    }[]>;
+    exportProfessorResults(professorId: string): Promise<string>;
+    private findProfessorSubmissions;
     correctSubmission(id: string, professorId: string, dto: CorrectSubmissionDTO): Promise<{
         id: string;
         createdAt: Date;
@@ -442,7 +473,10 @@ export declare class ActivitiesService {
         guestClass: string | null;
         guestGradeGroup: import(".prisma/client").$Enums.GradeGroup | null;
         guestGrade: import(".prisma/client").$Enums.Grade | null;
+        guestNameKey: string | null;
+        guestResultHash: string | null;
         answers: number[];
+        selectedOptions: Prisma.JsonValue | null;
         foundWords: string[];
         score: number | null;
         feedback: string | null;
@@ -452,7 +486,6 @@ export declare class ActivitiesService {
     }>;
     private toMediaData;
     private toQuestionData;
-    private assertValidAnswers;
     private hideAnswers;
 }
 export {};

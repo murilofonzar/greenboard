@@ -1,10 +1,12 @@
 import { useState } from "react";
 import { api, getErrorMessage } from "../api";
 import { ActivityMediaEditor } from "../components/Media";
-import type { ActivityMedia } from "../types";
+import QuestionEditor from "../components/QuestionEditor";
+import { createDraftQuestion, toQuestionPayload } from "../questionDrafts";
+import type { Activity, ActivityMedia } from "../types";
 
 type Props = {
-  activity: any;
+  activity: Activity | null;
   onBack: () => void;
 };
 
@@ -24,40 +26,31 @@ export default function EditActivity({
     activity?.media || []
   );
 
-  const save = async () => {
-    try {
-      await api.put(
-        `/activities/${activity.id}`,
-        {
-          title,
-          description,
-          media: media.map(({ type, url, caption, mimeType }) => ({
-            type,
-            url,
-            caption: caption || undefined,
-            mimeType: mimeType || undefined,
-          })),
-        }
-      );
+  const [originalQuestions] = useState(() => activity?.questions?.map(createDraftQuestion) ?? []);
+  const [questions, setQuestions] = useState(originalQuestions);
+  const [pending, setPending] = useState(0);
+  const [saving, setSaving] = useState(false);
+  const canEditQuestions = activity?.type === "MULTIPLE_CHOICE" && activity.status === "DRAFT";
 
-      alert("Atividade atualizada");
+  const save = async (publish = false) => {
+    if (!activity || saving || pending) return;
+    setSaving(true);
+    try {
+      await api.put(`/activities/${activity.id}`, {
+        title,
+        description,
+        ...(canEditQuestions && questions !== originalQuestions && { questions: toQuestionPayload(questions) }),
+        media: media.map(({ type, url, caption, mimeType }) => ({
+          type, url, caption: caption || undefined, mimeType: mimeType || undefined,
+        })),
+      });
+      if (publish) await api.post(`/activities/${activity.id}/publish`);
+      alert(publish ? "Atividade publicada" : "Atividade atualizada");
       onBack();
     } catch (error) {
-      alert(getErrorMessage(error, "Erro ao atualizar atividade"));
-    }
-  };
-
-  const publish = async () => {
-    try {
-      await api.post(
-        `/activities/${activity.id}/publish`
-      );
-
-      alert("Atividade publicada");
-      onBack();
-    } catch (error) {
-      console.error(error);
-      alert("Erro ao publicar atividade");
+      alert(getErrorMessage(error, publish ? "Erro ao publicar atividade" : "Erro ao atualizar atividade"));
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -79,7 +72,7 @@ export default function EditActivity({
         Voltar
       </button>
 
-      <h1 className="text-4xl chalk mb-8">
+      <h1 className="page-title mb-8">
         Editar Atividade
       </h1>
 
@@ -118,21 +111,28 @@ export default function EditActivity({
           <ActivityMediaEditor value={media} onChange={setMedia} />
         </div>
 
+
+        {canEditQuestions && (
+          <QuestionEditor questions={questions} setQuestions={setQuestions} onPendingChange={(delta) => setPending((count) => count + delta)} />
+        )}
+
         <div className="flex gap-3">
 
           <button
-            onClick={save}
+            disabled={saving || pending > 0}
+            onClick={() => void save()}
             className="bg-blue-600 hover:bg-blue-700 px-5 py-3 rounded"
           >
             Salvar
           </button>
 
-          <button
-            onClick={publish}
+          {activity.status === "DRAFT" && <button
+            disabled={saving || pending > 0}
+            onClick={() => void save(true)}
             className="bg-green-600 hover:bg-green-700 px-5 py-3 rounded"
           >
             Publicar
-          </button>
+          </button>}
 
         </div>
 

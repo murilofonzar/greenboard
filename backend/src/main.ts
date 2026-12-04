@@ -44,17 +44,17 @@ async function bootstrap() {
         '4. Arquivos enviados ficam disponíveis publicamente em `/uploads/<arquivo>`.',
       ].join('\n'),
     )
-    .setVersion('1.1')
+    .setVersion('1.2.0')
     .addBearerAuth()
+    .addApiKey({ type: 'apiKey', in: 'header', name: 'X-Maintenance-Key' }, 'maintenanceKey')
     .addTag('Auth', 'Cadastro de alunos/professores, login e tokens')
     .addTag('Activities', 'Atividades, submissões e resultados')
     .addTag('Media', 'Upload de imagens e áudios para atividades')
+    .addTag('Manutenção', 'Limpeza de atividades e contas com chave de manutenção')
     .build();
 
   const document = SwaggerModule.createDocument(app, config);
-  SwaggerModule.setup('api/docs', app, document, {
-    swaggerOptions: { persistAuthorization: true },
-  });
+  SwaggerModule.setup('api/docs', app, document);
 
   const port = process.env.PORT || 3000;
   await app.listen(port);

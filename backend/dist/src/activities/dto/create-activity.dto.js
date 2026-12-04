@@ -56,6 +56,10 @@ class CreateQuestionDTO {
     statement;
     options;
     answer;
+    multipleSelection;
+    correctOptions;
+    optionImageUrls;
+    optionAudioUrls;
     imageUrl;
     audioUrl;
 }
@@ -63,22 +67,56 @@ exports.CreateQuestionDTO = CreateQuestionDTO;
 __decorate([
     (0, swagger_1.ApiProperty)({ example: 'Qual é a tradução de "casa" em inglês?' }),
     (0, class_validator_1.IsString)(),
-    (0, class_validator_1.IsNotEmpty)(),
     __metadata("design:type", String)
 ], CreateQuestionDTO.prototype, "statement", void 0);
 __decorate([
     (0, swagger_1.ApiProperty)({ type: [String], example: ['House', 'Tree', 'Car', 'Door'], minItems: 2 }),
     (0, class_validator_1.IsArray)(),
     (0, class_validator_1.ArrayMinSize)(2, { message: 'Deve haver no mínimo 2 opções' }),
+    (0, class_validator_1.ArrayMaxSize)(30),
     (0, class_validator_1.IsString)({ each: true }),
     __metadata("design:type", Array)
 ], CreateQuestionDTO.prototype, "options", void 0);
 __decorate([
-    (0, swagger_1.ApiProperty)({ example: 0, description: 'Índice (base 0) da alternativa correta' }),
+    (0, swagger_1.ApiPropertyOptional)({ example: 0, description: 'Índice (base 0) da alternativa correta' }),
+    (0, class_validator_1.IsOptional)(),
     (0, class_validator_1.IsInt)(),
     (0, class_validator_1.Min)(0),
     __metadata("design:type", Number)
 ], CreateQuestionDTO.prototype, "answer", void 0);
+__decorate([
+    (0, swagger_1.ApiPropertyOptional)(),
+    (0, class_validator_1.IsOptional)(),
+    (0, class_validator_1.IsBoolean)(),
+    __metadata("design:type", Boolean)
+], CreateQuestionDTO.prototype, "multipleSelection", void 0);
+__decorate([
+    (0, swagger_1.ApiPropertyOptional)({ type: [Number] }),
+    (0, class_validator_1.IsOptional)(),
+    (0, class_validator_1.IsArray)(),
+    (0, class_validator_1.ArrayMaxSize)(30),
+    (0, class_validator_1.IsInt)({ each: true }),
+    (0, class_validator_1.Min)(0, { each: true }),
+    __metadata("design:type", Array)
+], CreateQuestionDTO.prototype, "correctOptions", void 0);
+__decorate([
+    (0, swagger_1.ApiPropertyOptional)({ type: [String] }),
+    (0, class_validator_1.IsOptional)(),
+    (0, class_validator_1.IsArray)(),
+    (0, class_validator_1.ArrayMaxSize)(30),
+    (0, class_validator_1.IsString)({ each: true }),
+    (0, class_validator_1.MaxLength)(2048, { each: true }),
+    __metadata("design:type", Array)
+], CreateQuestionDTO.prototype, "optionImageUrls", void 0);
+__decorate([
+    (0, swagger_1.ApiPropertyOptional)({ type: [String] }),
+    (0, class_validator_1.IsOptional)(),
+    (0, class_validator_1.IsArray)(),
+    (0, class_validator_1.ArrayMaxSize)(30),
+    (0, class_validator_1.IsString)({ each: true }),
+    (0, class_validator_1.MaxLength)(2048, { each: true }),
+    __metadata("design:type", Array)
+], CreateQuestionDTO.prototype, "optionAudioUrls", void 0);
 __decorate([
     (0, swagger_1.ApiPropertyOptional)({ example: '/uploads/3f2b9c1e-1234-4c3a-9d8e-abcdef123456.jpg' }),
     (0, class_validator_1.IsOptional)(),
