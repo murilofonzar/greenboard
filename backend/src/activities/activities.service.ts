@@ -1,19 +1,26 @@
+import { createHash, randomBytes } from 'node:crypto';
 import {
   BadRequestException,
+  ConflictException,
   Injectable,
   NotFoundException,
   ForbiddenException,
   Logger,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { activityRelations as ACTIVITY_INCLUDE } from './activity-relations';
+import { createResultsCsv, professorResultsInclude } from './results-csv';
+import { getCorrectOptions, matchesCorrectOptions } from './question-answers';
 import {
   ActivityMediaDTO,
   CreateActivityDTO,
   CreateQuestionDTO,
+  MEDIA_URL_REGEX,
   UpdateActivityDTO,
 } from './dto/create-activity.dto';
 import {
   GuestSubmitActivityDTO,
+  GuestResultsDTO,
   SubmitActivityDTO,
   CorrectSubmissionDTO,
 } from './dto/submit-activity.dto';
@@ -27,15 +34,23 @@ import {
   Role,
 } from '@prisma/client';
 
-const ACTIVITY_INCLUDE = {
-  questions: true,
-  wordSearch: true,
-  media: { orderBy: { order: 'asc' } },
-} satisfies Prisma.ActivityInclude;
-
 type ActivityWithRelations = Prisma.ActivityGetPayload<{
   include: typeof ACTIVITY_INCLUDE;
 }>;
+
+type SubmissionIdentity =
+  | { studentId: string }
+  | {
+      guestName: string;
+      guestNameKey: string;
+      guestGradeGroup: GradeGroup;
+      guestGrade: Grade;
+      guestResultHash: string;
+    };
+
+const cleanGuestName = (name: string) => name.normalize('NFC').trim().replace(/\s+/g, ' ');
+const guestNameKey = (name: string) => cleanGuestName(name).toLowerCase();
+const hashReceipt = (receipt: string) => createHash('sha256').update(receipt).digest('hex');
 
 @Injectable()
 export class ActivitiesService {
@@ -45,6 +60,14 @@ export class ActivitiesService {
 
   async create(dto: CreateActivityDTO, professorId: string) {
     this.logger.log(`Criando atividade: ${dto.title} para professor ${professorId}`);
+
+    if (
+      dto.educationLevel === EducationLevel.ENSINO_FUNDAMENTAL &&
+      dto.gradeGroup &&
+      dto.grade
+    ) {
+      this.assertFundamentalGradeGroup(dto.gradeGroup, dto.grade);
+    }
 
     if (dto.type === ActivityType.MULTIPLE_CHOICE && !dto.questions?.length) {
       throw new BadRequestException(
@@ -57,8 +80,6 @@ export class ActivitiesService {
         'Atividade de caça palavras requer uma grade',
       );
     }
-
-    this.assertValidAnswers(dto.questions);
 
     return await this.prisma.activity.create({
       data: {
@@ -158,37 +179,11 @@ export class ActivitiesService {
     return activities.map((a) => this.hideAnswers(a));
   }
 
-  async findGuestActivities(
-    name: string,
-    gradeGroup: GradeGroup,
-    grade: Grade,
-  ) {
-    name = name.trim();
-    if (!name) {
-      throw new BadRequestException('Informe seu nome');
-    }
+  async findGuestActivities(name: string, gradeGroup: GradeGroup, grade: Grade) {
     this.assertGuestGradeGroup(gradeGroup, grade);
-
-    const submissions = await this.prisma.submission.findMany({
-      where: {
-        guestName: name,
-        guestGradeGroup: gradeGroup,
-        guestGrade: grade,
-      },
-      select: { activityId: true },
-    });
-    const answeredIds = submissions.map((submission) => submission.activityId);
-    const studentProfile = {
-      educationLevel: EducationLevel.ENSINO_FUNDAMENTAL,
-      gradeGroup,
-      grade,
-      highSchoolYear: null,
-    };
+    const guest = this.getGuestActivityFilter(name, gradeGroup, grade);
     const activities = await this.prisma.activity.findMany({
-      where: {
-        ...this.getStudentActivityFilter(studentProfile),
-        id: { notIn: answeredIds },
-      },
+      where: { ...guest.activity, submissions: { none: guest.submission } },
       include: ACTIVITY_INCLUDE,
       orderBy: { createdAt: 'desc' },
     });
@@ -196,19 +191,39 @@ export class ActivitiesService {
     return activities.map((activity) => this.hideAnswers(activity));
   }
 
-  async findOneForGuest(id: string, gradeGroup: GradeGroup, grade: Grade) {
+  async findOneForGuest(id: string, name: string, gradeGroup: GradeGroup, grade: Grade) {
     this.assertGuestGradeGroup(gradeGroup, grade);
-    const activity = await this.findOne(id);
-    if (activity.status !== 'PUBLISHED') {
-      throw new NotFoundException('Atividade não encontrada');
-    }
-    this.assertActivityMatchesStudent(activity, {
-      educationLevel: EducationLevel.ENSINO_FUNDAMENTAL,
-      gradeGroup,
-      grade,
-      highSchoolYear: null,
+    const guest = this.getGuestActivityFilter(name, gradeGroup, grade);
+    const activity = await this.prisma.activity.findFirst({
+      where: { id, ...guest.activity, submissions: { none: guest.submission } },
+      include: ACTIVITY_INCLUDE,
     });
+    if (!activity) throw new NotFoundException('Atividade não encontrada');
     return this.hideAnswers(activity);
+  }
+
+  private getGuestActivityFilter(name: string, gradeGroup: GradeGroup, grade: Grade) {
+    const key = guestNameKey(name);
+    if (!key) throw new BadRequestException('Informe seu nome');
+
+    const activity: Prisma.ActivityWhereInput = {
+      status: 'PUBLISHED',
+      educationLevel: EducationLevel.ENSINO_FUNDAMENTAL,
+      grade,
+      OR: [{ gradeGroup }, { gradeGroup: null }],
+    };
+
+    const submission: Prisma.SubmissionWhereInput = {
+      studentId: null,
+      guestGradeGroup: gradeGroup,
+      guestGrade: grade,
+      OR: [
+        { guestNameKey: key },
+        { guestNameKey: null, guestName: { equals: cleanGuestName(name), mode: 'insensitive' } },
+      ],
+    };
+
+    return { activity, submission, key };
   }
 
   async findOneForUser(id: string, userId: string, userRole: string) {
@@ -327,14 +342,15 @@ export class ActivitiesService {
 
     this.logger.log(`Atualizando atividade ${id}`);
 
-    this.assertValidAnswers(dto.questions);
-
     const updatedData: Prisma.ActivityUpdateInput = {
       title: dto.title || activity.title,
       description: dto.description || activity.description,
     };
 
     if (dto.questions) {
+      if (activity.type === ActivityType.MULTIPLE_CHOICE && !dto.questions.length) {
+        throw new BadRequestException('Atividade de múltipla escolha requer questões');
+      }
       updatedData.questions = {
         deleteMany: {},
         create: this.toQuestionData(dto.questions),
@@ -435,54 +451,43 @@ export class ActivitiesService {
   }
 
   async submitGuest(activityId: string, dto: GuestSubmitActivityDTO) {
-    const name = dto.name.trim();
-    if (!name) {
-      throw new BadRequestException('Informe seu nome');
-    }
     this.assertGuestGradeGroup(dto.gradeGroup, dto.grade);
+    const guest = this.getGuestActivityFilter(dto.name, dto.gradeGroup, dto.grade);
+    const activity = await this.prisma.activity.findFirst({
+      where: { id: activityId, ...guest.activity },
+      include: ACTIVITY_INCLUDE,
+    });
+    if (!activity) throw new NotFoundException('Atividade não encontrada');
 
+    const duplicateMessage = 'Esta atividade já foi respondida com este nome e ano escolar.';
     const exists = await this.prisma.submission.findFirst({
-      where: {
-        activityId,
-        guestName: name,
+      where: { activityId, ...guest.submission },
+    });
+    if (exists) throw new BadRequestException(duplicateMessage);
+
+    const receipt = randomBytes(32).toString('hex');
+    try {
+      const submission = await this.submitAnswers(activity, dto, {
+        guestName: cleanGuestName(dto.name),
+        guestNameKey: guest.key,
         guestGradeGroup: dto.gradeGroup,
         guestGrade: dto.grade,
-      },
-    });
-    if (exists) {
-      throw new BadRequestException(
-        'Esta atividade já foi respondida com este nome e ano escolar.',
-      );
+        guestResultHash: hashReceipt(receipt),
+      });
+      return { id: submission.id, receipt };
+    } catch (error) {
+      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
+        throw new BadRequestException(duplicateMessage);
+      }
+      throw error;
     }
-
-    const activity = await this.findOne(activityId);
-    if (activity.status !== 'PUBLISHED') {
-      throw new BadRequestException('Atividade não está publicada');
-    }
-    this.assertActivityMatchesStudent(activity, {
-      educationLevel: EducationLevel.ENSINO_FUNDAMENTAL,
-      gradeGroup: dto.gradeGroup,
-      grade: dto.grade,
-      highSchoolYear: null,
-    });
-
-    this.logger.log(
-      `Aluno convidado ${name} (${dto.grade}) submetendo atividade ${activityId}`,
-    );
-
-    return this.submitAnswers(activity, dto, {
-      guestName: name,
-      guestGradeGroup: dto.gradeGroup,
-      guestGrade: dto.grade,
-    });
   }
 
   private assertGuestGradeGroup(gradeGroup: GradeGroup, grade: Grade) {
-    if (gradeGroup === GradeGroup.ENSINO_MEDIO) {
-      throw new BadRequestException(
-        'Alunos sem login devem selecionar anos iniciais ou anos finais',
-      );
-    }
+    this.assertFundamentalGradeGroup(gradeGroup, grade);
+  }
+
+  private assertFundamentalGradeGroup(gradeGroup: GradeGroup, grade: Grade) {
     const initialGrades: Grade[] = [
       Grade.PRIMEIRO_ANO,
       Grade.SEGUNDO_ANO,
@@ -506,16 +511,10 @@ export class ActivitiesService {
   private submitAnswers(
     activity: ActivityWithRelations,
     dto: SubmitActivityDTO,
-    identity:
-      | { studentId: string }
-      | {
-          guestName: string;
-          guestGradeGroup: GradeGroup;
-          guestGrade: Grade;
-        },
+    identity: SubmissionIdentity,
   ) {
     if (activity.type === ActivityType.MULTIPLE_CHOICE) {
-      return this.submitMultipleChoice(activity, identity, dto.answers || []);
+      return this.submitMultipleChoice(activity, identity, dto.selectedOptions ?? dto.answers?.map((answer) => [answer]) ?? []);
     } else if (activity.type === ActivityType.WORD_SEARCH) {
       return this.submitWordSearch(activity, identity, dto.foundWords || []);
     }
@@ -525,31 +524,34 @@ export class ActivitiesService {
 
   private async submitMultipleChoice(
     activity: ActivityWithRelations,
-    identity:
-      | { studentId: string }
-      | {
-          guestName: string;
-          guestGradeGroup: GradeGroup;
-          guestGrade: Grade;
-        },
-    answers: number[],
+    identity: SubmissionIdentity,
+    selectedOptions: number[][],
   ) {
-    if (answers.length !== activity.questions.length) {
+    if (selectedOptions.length !== activity.questions.length) {
       throw new BadRequestException('Número de respostas inválido');
     }
 
     let score = 0;
+    activity.questions.forEach((question, index) => {
+      const selection = selectedOptions[index];
+      if (!Array.isArray(selection) || !selection.length ||
+          (!question.multipleSelection && selection.length !== 1) ||
+          selection.length > question.options.length ||
+          selection.some((option) => !Number.isInteger(option) || option < 0 || option >= question.options.length) ||
+          new Set(selection).size !== selection.length) {
+        throw new BadRequestException(`Seleção inválida na questão ${index + 1}`);
+      }
 
-    activity.questions.forEach((q: any, index: number) => {
-      if (answers[index] === q.answer) {
+      if (matchesCorrectOptions(selection, getCorrectOptions(question))) {
         score++;
       }
     });
 
-    return await this.prisma.submission.create({
+    return this.prisma.submission.create({
       data: {
         activityId: activity.id,
-        answers,
+        answers: selectedOptions.map((selection) => selection[0]),
+        selectedOptions,
         score,
         ...identity,
       },
@@ -558,13 +560,7 @@ export class ActivitiesService {
 
   private async submitWordSearch(
     activity: ActivityWithRelations,
-    identity:
-      | { studentId: string }
-      | {
-          guestName: string;
-          guestGradeGroup: GradeGroup;
-          guestGrade: Grade;
-        },
+    identity: SubmissionIdentity,
     foundWords: string[],
   ) {
     const wordSearch = activity.wordSearch;
@@ -610,7 +606,7 @@ export class ActivitiesService {
   }
 
   async getStudentResults(studentId: string, skip = 0, take = 10) {
-    return await this.prisma.submission.findMany({
+    const results = await this.prisma.submission.findMany({
       where: {
         studentId,
       },
@@ -623,35 +619,83 @@ export class ActivitiesService {
       skip,
       take,
     });
+    return results.map(({ activity, ...result }) => {
+      const { guestNames: _guestNames, guestNameKeys: _guestNameKeys, ...studentActivity } = activity;
+      return { ...result, activity: studentActivity };
+    });
+  }
+
+  async getGuestResults(dto: GuestResultsDTO) {
+    this.assertGuestGradeGroup(dto.gradeGroup, dto.grade);
+    const guest = this.getGuestActivityFilter(dto.name, dto.gradeGroup, dto.grade);
+    if (!dto.receipts.length) return [];
+
+    const results = await this.prisma.submission.findMany({
+      where: {
+        studentId: null,
+        guestGradeGroup: dto.gradeGroup,
+        guestGrade: dto.grade,
+        guestResultHash: { in: dto.receipts.map(hashReceipt) },
+      },
+      select: {
+        id: true,
+        guestName: true,
+        status: true,
+        score: true,
+        feedback: true,
+        correctedAt: true,
+        createdAt: true,
+        activity: {
+          select: { title: true, description: true, type: true, _count: { select: { questions: true } } },
+        },
+      },
+      orderBy: [{ createdAt: 'desc' }, { id: 'asc' }],
+    });
+    return results.flatMap(({ guestName, ...result }) =>
+      guestName && guestNameKey(guestName) === guest.key ? [result] : [],
+    );
+  }
+
+  async issueGuestReceipt(id: string, professorId: string) {
+    const submission = await this.prisma.submission.findFirst({
+      where: { id, studentId: null, activity: { professorId } },
+      select: { guestName: true, guestGradeGroup: true, guestGrade: true, guestResultHash: true },
+    });
+    if (!submission) throw new NotFoundException('Entrega de visitante não encontrada');
+    if (!submission.guestName || !submission.guestGrade || !submission.guestGradeGroup) {
+      throw new BadRequestException('A entrega não tem nome e ano escolar registrados');
+    }
+    this.assertGuestGradeGroup(submission.guestGradeGroup, submission.guestGrade);
+
+    const receipt = randomBytes(32).toString('hex');
+    const updated = await this.prisma.submission.updateMany({
+      where: { id, guestResultHash: submission.guestResultHash, activity: { professorId } },
+      data: { guestResultHash: hashReceipt(receipt) },
+    });
+    if (!updated.count) {
+      throw new ConflictException('O código mudou. Recarregue as respostas e tente novamente.');
+    }
+    return { receipt };
   }
 
   async getProfessorResults(professorId: string, skip = 0, take = 10) {
-    return await this.prisma.submission.findMany({
-      where: {
-        activity: {
-          professorId,
-        },
-      },
-      include: {
-        student: {
-          select: {
-            id: true,
-            name: true,
-            email: true,
-            gradeGroup: true,
-            grade: true,
-            highSchoolYear: true,
-          },
-        },
-        activity: {
-          include: ACTIVITY_INCLUDE,
-        },
-      },
-      orderBy: {
-        createdAt: 'desc',
-      },
-      skip,
-      take,
+    const results = await this.findProfessorSubmissions(professorId, { skip, take });
+    return results.map(({ guestResultHash, ...result }) => ({
+      ...result,
+      hasGuestReceipt: Boolean(guestResultHash),
+    }));
+  }
+
+  async exportProfessorResults(professorId: string) {
+    return createResultsCsv(await this.findProfessorSubmissions(professorId));
+  }
+
+  private findProfessorSubmissions(professorId: string, page?: { skip: number; take: number }) {
+    return this.prisma.submission.findMany({
+      where: { activity: { professorId } },
+      include: professorResultsInclude,
+      orderBy: [{ createdAt: 'desc' }, { id: 'asc' }],
+      ...page,
     });
   }
 
@@ -698,31 +742,53 @@ export class ActivitiesService {
     }));
   }
 
-  private toQuestionData(questions?: CreateQuestionDTO[]) {
-    return (questions || []).map((q) => ({
-      statement: q.statement,
-      options: q.options,
-      answer: q.answer,
-      imageUrl: q.imageUrl || null,
-      audioUrl: q.audioUrl || null,
-    }));
-  }
-
-  private assertValidAnswers(questions?: CreateQuestionDTO[]) {
-    questions?.forEach((q, index) => {
-      if (q.answer >= q.options.length) {
-        throw new BadRequestException(
-          `Questão ${index + 1}: a resposta correta deve ser uma das alternativas`,
-        );
+  private toQuestionData(questions: CreateQuestionDTO[] = []) {
+    return questions.map((question, position) => {
+      const reference = `Questão ${position + 1}`;
+      const options = question.options.map((option) => option.trim());
+      const optionImageUrls = question.optionImageUrls ?? [];
+      const optionAudioUrls = question.optionAudioUrls ?? [];
+      if (!question.statement.trim() && !question.imageUrl && !question.audioUrl) {
+        throw new BadRequestException(`${reference}: informe texto, imagem ou áudio no enunciado`);
       }
+      if ([optionImageUrls, optionAudioUrls].some((urls) =>
+        urls.length > options.length || urls.some((url) => url && !MEDIA_URL_REGEX.test(url)),
+      )) {
+        throw new BadRequestException(`${reference}: links de mídia das alternativas inválidos`);
+      }
+      if (options.some((text, index) => !text && !optionImageUrls[index] && !optionAudioUrls[index])) {
+        throw new BadRequestException(`${reference}: preencha todas as alternativas com texto, imagem ou áudio`);
+      }
+
+      const correct = question.correctOptions ?? (question.answer === undefined ? [] : [question.answer]);
+      if (!correct.length || (!question.multipleSelection && correct.length !== 1) ||
+          correct.some((option) => option < 0 || option >= options.length) ||
+          new Set(correct).size !== correct.length) {
+        throw new BadRequestException(`${reference}: marque alternativas corretas válidas`);
+      }
+
+      return {
+        statement: question.statement.trim(),
+        options,
+        position,
+        answer: correct[0],
+        multipleSelection: question.multipleSelection ?? false,
+        correctOptions: correct,
+        imageUrl: question.imageUrl || null,
+        audioUrl: question.audioUrl || null,
+        optionImageUrls,
+        optionAudioUrls,
+      };
     });
   }
 
   // Remove o gabarito antes de enviar a atividade para alunos
   private hideAnswers(activity: ActivityWithRelations) {
+    const { wordSearch, guestNames: _guestNames, guestNameKeys: _guestNameKeys, ...studentActivity } = activity;
     return {
-      ...activity,
-      questions: activity.questions.map(({ answer: _answer, ...q }) => q),
+      ...studentActivity,
+      questions: activity.questions.map(({ answer: _answer, correctOptions: _correctOptions, ...q }) => q),
+      wordSearch: wordSearch ? { grid: wordSearch.grid, words: wordSearch.words } : null,
     };
   }
 }

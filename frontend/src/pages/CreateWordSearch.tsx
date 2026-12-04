@@ -3,7 +3,10 @@ import { api, getErrorMessage } from "../api";
 import ErrorAlert from "../components/ErrorAlert";
 import LoadingSpinner from "../components/LoadingSpinner";
 import { ActivityMediaEditor } from "../components/Media";
-import { ActivityType, EducationLevel } from "../types";
+import { ActivityType } from "../types";
+import ActivityGradeFields from "../components/ActivityGradeFields";
+import { DEFAULT_ACTIVITY_GRADE } from "../schoolYears";
+import type { ActivityGrade } from "../schoolYears";
 import type { ActivityMedia } from "../types";
 
 interface CreateWordSearchProps {
@@ -17,7 +20,7 @@ export default function CreateWordSearch({
 }: CreateWordSearchProps) {
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
-  const [educationLevel, setEducationLevel] = useState<EducationLevel>("ENSINO_FUNDAMENTAL");
+  const [activityGrade, setActivityGrade] = useState<ActivityGrade>(DEFAULT_ACTIVITY_GRADE);
   const [gridRows, setGridRows] = useState<string[]>(Array(8).fill(""));
   const [words, setWords] = useState<string[]>(["", "", ""]);
   const [media, setMedia] = useState<ActivityMedia[]>([]);
@@ -61,7 +64,7 @@ export default function CreateWordSearch({
         title,
         description,
         type: ActivityType.WORD_SEARCH,
-        educationLevel,
+        ...activityGrade,
         grid: gridRows,
         words: words.filter((w) => w.trim()),
         media,
@@ -85,7 +88,7 @@ export default function CreateWordSearch({
         ← Voltar
       </button>
 
-      <h1 className="text-4xl font-bold mb-6">Criar Caça Palavras</h1>
+      <h1 className="page-title mb-6">Criar Caça Palavras</h1>
 
       {error && (
         <ErrorAlert message={error} onClose={() => setError(null)} />
@@ -116,19 +119,7 @@ export default function CreateWordSearch({
           />
         </div>
 
-        <div>
-          <label className="block text-lg font-semibold mb-2">
-            Nível de Educação
-          </label>
-          <select
-            value={educationLevel}
-            onChange={(e) => setEducationLevel(e.target.value as EducationLevel)}
-            className="w-full bg-gray-700 rounded px-4 py-2 text-white"
-          >
-            <option value="ENSINO_FUNDAMENTAL">Ensino Fundamental</option>
-            <option value="ENSINO_MEDIO">Ensino Médio</option>
-          </select>
-        </div>
+        <ActivityGradeFields value={activityGrade} onChange={setActivityGrade} />
 
         {/* Grade */}
         <div>

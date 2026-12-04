@@ -1,0 +1,1767 @@
+{
+  "openapi": "3.0.0",
+  "paths": {
+    "/maintenance/activities": {
+      "delete": {
+        "operationId": "MaintenanceController_clearActivities",
+        "parameters": [
+          {
+            "name": "x-maintenance-key",
+            "required": true,
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-confirm-reset",
+            "required": true,
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Confirm-Reset",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "DELETE_ACTIVITIES"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "400": {
+            "description": "Confirmação da operação ausente ou incorreta"
+          },
+          "403": {
+            "description": "Chave de manutenção inválida"
+          },
+          "404": {
+            "description": "Manutenção desabilitada"
+          }
+        },
+        "security": [
+          {
+            "maintenanceKey": []
+          }
+        ],
+        "summary": "Apagar todas as atividades e suas entregas",
+        "tags": [
+          "Manutenção"
+        ]
+      }
+    },
+    "/maintenance/accounts": {
+      "delete": {
+        "operationId": "MaintenanceController_clearAccounts",
+        "parameters": [
+          {
+            "name": "x-maintenance-key",
+            "required": true,
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-confirm-reset",
+            "required": true,
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Confirm-Reset",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "DELETE_ACCOUNTS"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "400": {
+            "description": "Confirmação da operação ausente ou incorreta"
+          },
+          "403": {
+            "description": "Chave de manutenção inválida"
+          },
+          "404": {
+            "description": "Manutenção desabilitada"
+          }
+        },
+        "security": [
+          {
+            "maintenanceKey": []
+          }
+        ],
+        "summary": "Apagar todas as contas e os dados educacionais vinculados",
+        "tags": [
+          "Manutenção"
+        ]
+      }
+    },
+    "/auth/register/student": {
+      "post": {
+        "description": "Ensino Fundamental exige `grade` (o `gradeGroup` é calculado automaticamente). Ensino Médio exige `highSchoolYear`.",
+        "operationId": "AuthController_registerStudent",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegisterStudentDTO"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Aluno cadastrado e autenticado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthResponseDTO"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Dados inválidos ou email já cadastrado"
+          }
+        },
+        "summary": "Cadastrar aluno",
+        "tags": [
+          "Auth"
+        ]
+      }
+    },
+    "/auth/register/professor": {
+      "post": {
+        "operationId": "AuthController_registerProfessor",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegisterProfessorDTO"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Professor cadastrado e autenticado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthResponseDTO"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Dados inválidos ou email já cadastrado"
+          }
+        },
+        "summary": "Cadastrar professor",
+        "tags": [
+          "Auth"
+        ]
+      }
+    },
+    "/auth/login": {
+      "post": {
+        "operationId": "AuthController_login",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoginDTO"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Login realizado com sucesso",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthResponseDTO"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Credenciais inválidas"
+          }
+        },
+        "summary": "Fazer login",
+        "tags": [
+          "Auth"
+        ]
+      }
+    },
+    "/auth/refresh": {
+      "post": {
+        "operationId": "AuthController_refresh",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RefreshTokenDTO"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Token renovado com sucesso",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthResponseDTO"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Refresh token inválido ou expirado"
+          }
+        },
+        "summary": "Renovar token de acesso usando o refresh token",
+        "tags": [
+          "Auth"
+        ]
+      }
+    },
+    "/auth/me": {
+      "get": {
+        "operationId": "AuthController_me",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserResponseDTO"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token ausente ou inválido"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Dados do usuário autenticado",
+        "tags": [
+          "Auth"
+        ]
+      }
+    },
+    "/activities": {
+      "post": {
+        "description": "Para anexar imagens/áudios, envie os arquivos antes em POST /media/upload e use as URLs retornadas em `media[]` (nível da atividade) ou em `questions[].imageUrl` / `questions[].audioUrl`.",
+        "operationId": "ActivitiesController_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateActivityDTO"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Atividade criada com sucesso"
+          },
+          "400": {
+            "description": "Dados inválidos"
+          },
+          "401": {
+            "description": "Token ausente ou inválido"
+          },
+          "403": {
+            "description": "Apenas professores"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Criar nova atividade (professor)",
+        "tags": [
+          "Activities"
+        ]
+      },
+      "get": {
+        "description": "Professor: suas atividades. Aluno: atividades publicadas do seu nível ainda não respondidas (sem gabarito).",
+        "operationId": "ActivitiesController_findAll",
+        "parameters": [
+          {
+            "name": "skip",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 0,
+              "default": 0,
+              "type": "number"
+            }
+          },
+          {
+            "name": "take",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 10,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Lista de atividades"
+          },
+          "401": {
+            "description": "Token ausente ou inválido"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Listar atividades",
+        "tags": [
+          "Activities"
+        ]
+      }
+    },
+    "/activities/guest": {
+      "get": {
+        "description": "Informe nome, etapa e ano escolar para listar atividades compatíveis ainda não respondidas.",
+        "operationId": "ActivitiesController_findGuestActivities",
+        "parameters": [
+          {
+            "name": "name",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "example": "Ana Silva",
+              "type": "string"
+            }
+          },
+          {
+            "name": "gradeGroup",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "example": "ANOS_INICIAIS",
+              "type": "string",
+              "enum": [
+                "ANOS_INICIAIS",
+                "ANOS_FINAIS",
+                "ENSINO_MEDIO"
+              ]
+            }
+          },
+          {
+            "name": "grade",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "example": "PRIMEIRO_ANO",
+              "type": "string",
+              "enum": [
+                "PRIMEIRO_ANO",
+                "SEGUNDO_ANO",
+                "TERCEIRO_ANO",
+                "QUARTO_ANO",
+                "QUINTO_ANO",
+                "SEXTO_ANO",
+                "SETIMO_ANO",
+                "OITAVO_ANO",
+                "NONO_ANO"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "401": {
+            "description": "Token ausente ou inválido"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Listar atividades públicas para alunos sem conta",
+        "tags": [
+          "Activities"
+        ]
+      }
+    },
+    "/activities/results/guest": {
+      "post": {
+        "operationId": "ActivitiesController_guestResults",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GuestResultsDTO"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "401": {
+            "description": "Token ausente ou inválido"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Obter resultados de visitante pelos comprovantes de entrega",
+        "tags": [
+          "Activities"
+        ]
+      }
+    },
+    "/activities/results/student": {
+      "get": {
+        "operationId": "ActivitiesController_studentResults",
+        "parameters": [
+          {
+            "name": "skip",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 0,
+              "default": 0,
+              "type": "number"
+            }
+          },
+          {
+            "name": "take",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 10,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Resultados do aluno"
+          },
+          "401": {
+            "description": "Token ausente ou inválido"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Obter resultados do aluno",
+        "tags": [
+          "Activities"
+        ]
+      }
+    },
+    "/activities/results/professor": {
+      "get": {
+        "operationId": "ActivitiesController_professorResults",
+        "parameters": [
+          {
+            "name": "skip",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 0,
+              "default": 0,
+              "type": "number"
+            }
+          },
+          {
+            "name": "take",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 10,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Resultados dos alunos"
+          },
+          "401": {
+            "description": "Token ausente ou inválido"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Obter resultados das atividades do professor",
+        "tags": [
+          "Activities"
+        ]
+      }
+    },
+    "/activities/results/professor/export": {
+      "get": {
+        "operationId": "ActivitiesController_exportProfessorResults",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Arquivo CSV em UTF-8",
+            "content": {
+              "text/csv": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token ausente ou inválido"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Exportar entregas e gabarito das atividades do professor em CSV",
+        "tags": [
+          "Activities"
+        ]
+      }
+    },
+    "/activities/{id}": {
+      "get": {
+        "operationId": "ActivitiesController_getOne",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Atividade encontrada"
+          },
+          "401": {
+            "description": "Token ausente ou inválido"
+          },
+          "404": {
+            "description": "Atividade não encontrada"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Obter atividade específica",
+        "tags": [
+          "Activities"
+        ]
+      },
+      "put": {
+        "operationId": "ActivitiesController_update",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateActivityDTO"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Atividade atualizada"
+          },
+          "401": {
+            "description": "Token ausente ou inválido"
+          },
+          "403": {
+            "description": "Não autorizado"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Atualizar atividade (inclui mídias e questões)",
+        "tags": [
+          "Activities"
+        ]
+      },
+      "delete": {
+        "operationId": "ActivitiesController_delete",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Atividade deletada"
+          },
+          "401": {
+            "description": "Token ausente ou inválido"
+          },
+          "403": {
+            "description": "Não autorizado"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Deletar atividade",
+        "tags": [
+          "Activities"
+        ]
+      }
+    },
+    "/activities/guest/{id}": {
+      "get": {
+        "operationId": "ActivitiesController_getOneForGuest",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "name",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "example": "Ana Silva",
+              "type": "string"
+            }
+          },
+          {
+            "name": "gradeGroup",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "example": "ANOS_INICIAIS",
+              "type": "string",
+              "enum": [
+                "ANOS_INICIAIS",
+                "ANOS_FINAIS",
+                "ENSINO_MEDIO"
+              ]
+            }
+          },
+          {
+            "name": "grade",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "example": "PRIMEIRO_ANO",
+              "type": "string",
+              "enum": [
+                "PRIMEIRO_ANO",
+                "SEGUNDO_ANO",
+                "TERCEIRO_ANO",
+                "QUARTO_ANO",
+                "QUINTO_ANO",
+                "SEXTO_ANO",
+                "SETIMO_ANO",
+                "OITAVO_ANO",
+                "NONO_ANO"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "401": {
+            "description": "Token ausente ou inválido"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Obter atividade publicada compatível sem login",
+        "tags": [
+          "Activities"
+        ]
+      }
+    },
+    "/activities/{id}/publish": {
+      "post": {
+        "operationId": "ActivitiesController_publish",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Atividade publicada"
+          },
+          "401": {
+            "description": "Token ausente ou inválido"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Publicar atividade",
+        "tags": [
+          "Activities"
+        ]
+      }
+    },
+    "/activities/{id}/submit": {
+      "post": {
+        "operationId": "ActivitiesController_submit",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SubmitActivityDTO"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Respostas submetidas"
+          },
+          "400": {
+            "description": "Atividade já respondida"
+          },
+          "401": {
+            "description": "Token ausente ou inválido"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Submeter respostas para atividade (aluno)",
+        "tags": [
+          "Activities"
+        ]
+      }
+    },
+    "/activities/{id}/guest-submit": {
+      "post": {
+        "operationId": "ActivitiesController_submitGuest",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GuestSubmitActivityDTO"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Respostas submetidas"
+          },
+          "400": {
+            "description": "Identificação inválida ou atividade já respondida"
+          },
+          "401": {
+            "description": "Token ausente ou inválido"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Submeter atividade sem login usando nome, etapa e ano escolar",
+        "tags": [
+          "Activities"
+        ]
+      }
+    },
+    "/activities/submission/{id}/guest-receipt": {
+      "post": {
+        "operationId": "ActivitiesController_issueGuestReceipt",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          },
+          "401": {
+            "description": "Token ausente ou inválido"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Gerar um código de consulta para uma entrega de visitante",
+        "tags": [
+          "Activities"
+        ]
+      }
+    },
+    "/activities/submission/{id}/correct": {
+      "post": {
+        "operationId": "ActivitiesController_correct",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "ID da submissão",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CorrectSubmissionDTO"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Submissão corrigida"
+          },
+          "401": {
+            "description": "Token ausente ou inválido"
+          },
+          "403": {
+            "description": "Não autorizado"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Corrigir submissão",
+        "tags": [
+          "Activities"
+        ]
+      }
+    },
+    "/media/upload": {
+      "post": {
+        "description": "Retorna a URL a ser usada em `media[].url`, `questions[].imageUrl` ou `questions[].audioUrl` ao criar/editar atividades. Tamanho máximo: 10 MB. Formatos: .jpg, .jpeg, .png, .gif, .webp, .mp3, .wav, .ogg, .oga, .webm, .m4a, .mp4, .aac.",
+        "operationId": "MediaController_upload",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "file"
+                ],
+                "properties": {
+                  "file": {
+                    "type": "string",
+                    "format": "binary"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MediaUploadResponseDTO"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Arquivo ausente ou formato inválido"
+          },
+          "403": {
+            "description": "Apenas professores"
+          },
+          "413": {
+            "description": "Arquivo muito grande"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Enviar imagem ou áudio (professor)",
+        "tags": [
+          "Media"
+        ]
+      }
+    }
+  },
+  "info": {
+    "title": "Greenboard API",
+    "description": "API para gerenciamento de atividades educacionais bilíngues.\n\n**Fluxo básico:**\n1. Cadastre um professor (`POST /auth/register/professor`) ou aluno (`POST /auth/register/student`).\n2. Faça login (`POST /auth/login`) e clique em **Authorize** informando o `access_token`.\n3. Professores enviam imagens/áudios em `POST /media/upload` e usam as URLs retornadas ao criar atividades.\n4. Arquivos enviados ficam disponíveis publicamente em `/uploads/<arquivo>`.",
+    "version": "1.2.0",
+    "contact": {}
+  },
+  "tags": [
+    {
+      "name": "Auth",
+      "description": "Cadastro de alunos/professores, login e tokens"
+    },
+    {
+      "name": "Activities",
+      "description": "Atividades, submissões e resultados"
+    },
+    {
+      "name": "Media",
+      "description": "Upload de imagens e áudios para atividades"
+    },
+    {
+      "name": "Manutenção",
+      "description": "Limpeza de atividades e contas com chave de manutenção"
+    }
+  ],
+  "servers": [],
+  "components": {
+    "securitySchemes": {
+      "bearer": {
+        "scheme": "bearer",
+        "bearerFormat": "JWT",
+        "type": "http"
+      },
+      "maintenanceKey": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "X-Maintenance-Key"
+      }
+    },
+    "schemas": {
+      "RegisterStudentDTO": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "example": "Maria Silva",
+            "minLength": 3,
+            "maxLength": 120
+          },
+          "email": {
+            "type": "string",
+            "example": "maria@example.com"
+          },
+          "password": {
+            "type": "string",
+            "example": "Senha123",
+            "minLength": 8,
+            "description": "Mínimo 8 caracteres, com ao menos uma letra maiúscula e um número"
+          },
+          "birthDate": {
+            "type": "string",
+            "example": "2010-05-20",
+            "format": "date"
+          },
+          "educationLevel": {
+            "type": "string",
+            "enum": [
+              "ENSINO_FUNDAMENTAL",
+              "ENSINO_MEDIO"
+            ],
+            "example": "ENSINO_FUNDAMENTAL"
+          },
+          "grade": {
+            "type": "string",
+            "enum": [
+              "PRIMEIRO_ANO",
+              "SEGUNDO_ANO",
+              "TERCEIRO_ANO",
+              "QUARTO_ANO",
+              "QUINTO_ANO",
+              "SEXTO_ANO",
+              "SETIMO_ANO",
+              "OITAVO_ANO",
+              "NONO_ANO"
+            ],
+            "example": "OITAVO_ANO",
+            "description": "Obrigatório quando educationLevel = ENSINO_FUNDAMENTAL"
+          },
+          "highSchoolYear": {
+            "type": "string",
+            "enum": [
+              "PRIMEIRO",
+              "SEGUNDO",
+              "TERCEIRO"
+            ],
+            "description": "Obrigatório quando educationLevel = ENSINO_MEDIO"
+          }
+        },
+        "required": [
+          "name",
+          "email",
+          "password",
+          "birthDate",
+          "educationLevel"
+        ]
+      },
+      "UserResponseDTO": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "example": "Maria Silva"
+          },
+          "email": {
+            "type": "string",
+            "example": "maria@example.com"
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "PROFESSOR",
+              "ALUNO"
+            ]
+          },
+          "educationLevel": {
+            "type": "string",
+            "enum": [
+              "ENSINO_FUNDAMENTAL",
+              "ENSINO_MEDIO"
+            ],
+            "nullable": true
+          },
+          "gradeGroup": {
+            "type": "string",
+            "enum": [
+              "ANOS_INICIAIS",
+              "ANOS_FINAIS",
+              "ENSINO_MEDIO"
+            ],
+            "nullable": true
+          },
+          "grade": {
+            "type": "string",
+            "enum": [
+              "PRIMEIRO_ANO",
+              "SEGUNDO_ANO",
+              "TERCEIRO_ANO",
+              "QUARTO_ANO",
+              "QUINTO_ANO",
+              "SEXTO_ANO",
+              "SETIMO_ANO",
+              "OITAVO_ANO",
+              "NONO_ANO"
+            ],
+            "nullable": true
+          },
+          "highSchoolYear": {
+            "type": "string",
+            "enum": [
+              "PRIMEIRO",
+              "SEGUNDO",
+              "TERCEIRO"
+            ],
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "email",
+          "role"
+        ]
+      },
+      "AuthResponseDTO": {
+        "type": "object",
+        "properties": {
+          "access_token": {
+            "type": "string",
+            "description": "JWT de acesso (expira em 15 minutos)"
+          },
+          "refresh_token": {
+            "type": "string",
+            "description": "JWT de renovação (expira em 7 dias)"
+          },
+          "user": {
+            "$ref": "#/components/schemas/UserResponseDTO"
+          }
+        },
+        "required": [
+          "access_token",
+          "refresh_token",
+          "user"
+        ]
+      },
+      "RegisterProfessorDTO": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "example": "Maria Silva",
+            "minLength": 3,
+            "maxLength": 120
+          },
+          "email": {
+            "type": "string",
+            "example": "maria@example.com"
+          },
+          "password": {
+            "type": "string",
+            "example": "Senha123",
+            "minLength": 8,
+            "description": "Mínimo 8 caracteres, com ao menos uma letra maiúscula e um número"
+          },
+          "birthDate": {
+            "type": "string",
+            "example": "2010-05-20",
+            "format": "date"
+          }
+        },
+        "required": [
+          "name",
+          "email",
+          "password",
+          "birthDate"
+        ]
+      },
+      "LoginDTO": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "example": "professor@example.com"
+          },
+          "password": {
+            "type": "string",
+            "example": "Professor123"
+          }
+        },
+        "required": [
+          "email",
+          "password"
+        ]
+      },
+      "RefreshTokenDTO": {
+        "type": "object",
+        "properties": {
+          "refreshToken": {
+            "type": "string",
+            "description": "refresh_token retornado no login/cadastro"
+          }
+        },
+        "required": [
+          "refreshToken"
+        ]
+      },
+      "ActivityMediaDTO": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "IMAGE",
+              "AUDIO"
+            ],
+            "example": "IMAGE"
+          },
+          "url": {
+            "type": "string",
+            "example": "/uploads/3f2b9c1e-1234-4c3a-9d8e-abcdef123456.png",
+            "description": "URL retornada por POST /media/upload ou link http(s) externo"
+          },
+          "caption": {
+            "type": "string",
+            "example": "Ouça a pronúncia antes de responder"
+          },
+          "mimeType": {
+            "type": "string",
+            "example": "image/png"
+          }
+        },
+        "required": [
+          "type",
+          "url"
+        ]
+      },
+      "CreateQuestionDTO": {
+        "type": "object",
+        "properties": {
+          "statement": {
+            "type": "string",
+            "example": "Qual é a tradução de \"casa\" em inglês?"
+          },
+          "options": {
+            "example": [
+              "House",
+              "Tree",
+              "Car",
+              "Door"
+            ],
+            "minItems": 2,
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "answer": {
+            "type": "number",
+            "example": 0,
+            "description": "Índice (base 0) da alternativa correta"
+          },
+          "multipleSelection": {
+            "type": "boolean"
+          },
+          "correctOptions": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            }
+          },
+          "optionImageUrls": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "optionAudioUrls": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "imageUrl": {
+            "type": "string",
+            "example": "/uploads/3f2b9c1e-1234-4c3a-9d8e-abcdef123456.jpg"
+          },
+          "audioUrl": {
+            "type": "string",
+            "example": "/uploads/9a8b7c6d-1234-4c3a-9d8e-abcdef123456.mp3"
+          }
+        },
+        "required": [
+          "statement",
+          "options"
+        ]
+      },
+      "CreateActivityDTO": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "example": "Vocabulário em Inglês"
+          },
+          "description": {
+            "type": "string",
+            "example": "Ouça o áudio e observe as imagens antes de responder"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "MULTIPLE_CHOICE",
+              "WORD_SEARCH"
+            ],
+            "default": "MULTIPLE_CHOICE"
+          },
+          "educationLevel": {
+            "type": "string",
+            "enum": [
+              "ENSINO_FUNDAMENTAL",
+              "ENSINO_MEDIO"
+            ]
+          },
+          "gradeGroup": {
+            "type": "string",
+            "enum": [
+              "ANOS_INICIAIS",
+              "ANOS_FINAIS",
+              "ENSINO_MEDIO"
+            ]
+          },
+          "grade": {
+            "type": "string",
+            "enum": [
+              "PRIMEIRO_ANO",
+              "SEGUNDO_ANO",
+              "TERCEIRO_ANO",
+              "QUARTO_ANO",
+              "QUINTO_ANO",
+              "SEXTO_ANO",
+              "SETIMO_ANO",
+              "OITAVO_ANO",
+              "NONO_ANO"
+            ]
+          },
+          "highSchoolYear": {
+            "type": "string",
+            "enum": [
+              "PRIMEIRO",
+              "SEGUNDO",
+              "TERCEIRO"
+            ]
+          },
+          "media": {
+            "description": "Imagens e áudios exibidos aos alunos junto com a atividade",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ActivityMediaDTO"
+            }
+          },
+          "questions": {
+            "description": "Obrigatório para MULTIPLE_CHOICE",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CreateQuestionDTO"
+            }
+          },
+          "grid": {
+            "description": "Grade do caça palavras (obrigatório para WORD_SEARCH)",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "words": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "orientation": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "positions": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "title",
+          "description",
+          "educationLevel"
+        ]
+      },
+      "GuestResultsDTO": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "example": "Ana Silva"
+          },
+          "gradeGroup": {
+            "type": "string",
+            "enum": [
+              "ANOS_INICIAIS",
+              "ANOS_FINAIS",
+              "ENSINO_MEDIO"
+            ],
+            "example": "ANOS_INICIAIS"
+          },
+          "grade": {
+            "type": "string",
+            "enum": [
+              "PRIMEIRO_ANO",
+              "SEGUNDO_ANO",
+              "TERCEIRO_ANO",
+              "QUARTO_ANO",
+              "QUINTO_ANO",
+              "SEXTO_ANO",
+              "SETIMO_ANO",
+              "OITAVO_ANO",
+              "NONO_ANO"
+            ],
+            "example": "PRIMEIRO_ANO"
+          },
+          "receipts": {
+            "description": "Comprovantes privados recebidos ao enviar atividades",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "name",
+          "gradeGroup",
+          "grade",
+          "receipts"
+        ]
+      },
+      "UpdateActivityDTO": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "media": {
+            "description": "Se enviado, substitui todas as mídias da atividade",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ActivityMediaDTO"
+            }
+          },
+          "questions": {
+            "description": "Se enviado, substitui todas as questões da atividade",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CreateQuestionDTO"
+            }
+          },
+          "grid": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "words": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "orientation": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "positions": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "SubmitActivityDTO": {
+        "type": "object",
+        "properties": {
+          "answers": {
+            "example": [
+              0,
+              1,
+              1
+            ],
+            "description": "Índices das alternativas escolhidas (MULTIPLE_CHOICE), na ordem das questões",
+            "type": "array",
+            "items": {
+              "type": "number"
+            }
+          },
+          "selectedOptions": {
+            "example": [
+              [
+                0
+              ],
+              [
+                0,
+                2
+              ]
+            ],
+            "description": "Índices marcados em cada questão",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "foundWords": {
+            "example": [
+              "CAT",
+              "DOG"
+            ],
+            "description": "Palavras encontradas (WORD_SEARCH)",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "GuestSubmitActivityDTO": {
+        "type": "object",
+        "properties": {
+          "answers": {
+            "example": [
+              0,
+              1,
+              1
+            ],
+            "description": "Índices das alternativas escolhidas (MULTIPLE_CHOICE), na ordem das questões",
+            "type": "array",
+            "items": {
+              "type": "number"
+            }
+          },
+          "selectedOptions": {
+            "example": [
+              [
+                0
+              ],
+              [
+                0,
+                2
+              ]
+            ],
+            "description": "Índices marcados em cada questão",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "foundWords": {
+            "example": [
+              "CAT",
+              "DOG"
+            ],
+            "description": "Palavras encontradas (WORD_SEARCH)",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "name": {
+            "type": "string",
+            "example": "Ana Silva"
+          },
+          "gradeGroup": {
+            "type": "string",
+            "enum": [
+              "ANOS_INICIAIS",
+              "ANOS_FINAIS",
+              "ENSINO_MEDIO"
+            ],
+            "example": "ANOS_INICIAIS"
+          },
+          "grade": {
+            "type": "string",
+            "enum": [
+              "PRIMEIRO_ANO",
+              "SEGUNDO_ANO",
+              "TERCEIRO_ANO",
+              "QUARTO_ANO",
+              "QUINTO_ANO",
+              "SEXTO_ANO",
+              "SETIMO_ANO",
+              "OITAVO_ANO",
+              "NONO_ANO"
+            ],
+            "example": "PRIMEIRO_ANO"
+          }
+        },
+        "required": [
+          "name",
+          "gradeGroup",
+          "grade"
+        ]
+      },
+      "CorrectSubmissionDTO": {
+        "type": "object",
+        "properties": {
+          "score": {
+            "type": "number",
+            "example": 3
+          },
+          "feedback": {
+            "type": "string",
+            "example": "Excelente trabalho!"
+          }
+        },
+        "required": [
+          "score",
+          "feedback"
+        ]
+      },
+      "MediaUploadResponseDTO": {
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string",
+            "example": "/uploads/3f2b9c1e-1234-4c3a-9d8e-abcdef123456.png"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "IMAGE",
+              "AUDIO"
+            ]
+          },
+          "mimeType": {
+            "type": "string",
+            "example": "image/png"
+          },
+          "size": {
+            "type": "number",
+            "example": 204800,
+            "description": "Tamanho em bytes"
+          },
+          "originalName": {
+            "type": "string",
+            "example": "cachorro.png"
+          }
+        },
+        "required": [
+          "url",
+          "type",
+          "mimeType",
+          "size",
+          "originalName"
+        ]
+      }
+    }
+  }
+}

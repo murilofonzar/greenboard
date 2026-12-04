@@ -14,6 +14,5 @@ export declare class RegisterStudentDTO extends BaseRegisterDTO {
     highSchoolYear?: HighSchoolGrade;
 }
 export declare class RegisterProfessorDTO extends BaseRegisterDTO {
-    accessCode?: string;
 }
 export {};

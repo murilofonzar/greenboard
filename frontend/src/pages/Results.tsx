@@ -1,30 +1,56 @@
 import { useEffect, useState } from "react";
-import { api } from "../api";
+import { api, getErrorMessage } from "../api";
 import Card from "../components/Card";
 import LoadingSpinner from "../components/LoadingSpinner";
+import type { Activity, GuestStudent, Submission } from "../types";
 
-export default function Results() {
-  const [results, setResults] = useState<any[]>([]);
+type StudentResult = Omit<Submission, "score" | "feedback" | "correctedAt"> & {
+  activity: Pick<Activity, "title" | "description"> & {
+    type?: Activity["type"];
+    _count?: { questions: number };
+  };
+  score: number | null;
+  feedback: string | null;
+  correctedAt: string | null;
+};
+
+export default function Results({ guestStudent, guestReceipts }: {
+  guestStudent: GuestStudent | null;
+  guestReceipts: string[];
+}) {
+  const [results, setResults] = useState<StudentResult[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
+    const controller = new AbortController();
     const fetchResults = async () => {
       try {
-        setLoading(true);
-        const res = await api.get("/activities/results/student");
-        setResults(res.data);
+        let rows: StudentResult[] = [];
+        if (guestStudent) {
+          for (let index = 0; index < guestReceipts.length; index += 100) {
+            const { data } = await api.post<StudentResult[]>("/activities/results/guest",
+              { ...guestStudent, receipts: guestReceipts.slice(index, index + 100) }, { signal: controller.signal });
+            rows.push(...data);
+          }
+        } else {
+          const { data } = await api.get<StudentResult[]>("/activities/results/student", { signal: controller.signal });
+          rows = data;
+        }
+        if (!controller.signal.aborted) {
+          setResults(rows);
+          setError(null);
+        }
       } catch (err) {
-        setError(
-          err instanceof Error ? err.message : "Erro ao carregar resultados"
-        );
+        if (!controller.signal.aborted) setError(getErrorMessage(err, "Erro ao carregar resultados"));
       } finally {
-        setLoading(false);
+        if (!controller.signal.aborted) setLoading(false);
       }
     };
 
-    fetchResults();
-  }, []);
+    void fetchResults();
+    return () => controller.abort();
+  }, [guestReceipts, guestStudent]);
 
   if (loading) return <LoadingSpinner />;
 
@@ -35,13 +61,13 @@ export default function Results() {
     if (status === "PENDING") {
       return (
         <span className="px-3 py-1 bg-yellow-600 rounded-full text-sm font-semibold">
-          ⏳ Aguardando correção
+          Aguardando correção
         </span>
       );
     }
     return (
       <span className="px-3 py-1 bg-green-600 rounded-full text-sm font-semibold">
-        ✅ Corrigida
+        Corrigida
       </span>
     );
   };
@@ -55,7 +81,7 @@ export default function Results() {
 
   return (
     <div className="p-8 text-white">
-      <h1 className="text-4xl font-bold mb-8">📊 Meus Resultados</h1>
+      <h1 className="page-title mb-8">Meus resultados</h1>
 
       {error && (
         <div className="bg-red-600 p-4 rounded-lg mb-6">
@@ -66,7 +92,7 @@ export default function Results() {
       {results.length === 0 ? (
         <Card>
           <p className="text-center text-gray-400 py-8">
-            Você ainda não respondeu nenhuma atividade.
+            {guestStudent ? "Você ainda não tem resultados nesta sessão." : "Você ainda não respondeu nenhuma atividade."}
           </p>
         </Card>
       ) : (
@@ -75,7 +101,7 @@ export default function Results() {
           {correctedResults.length > 0 && (
             <div className="mb-8">
               <h2 className="text-2xl font-bold mb-4 text-green-400">
-                ✅ Atividades Corrigidas ({correctedResults.length})
+                Atividades Corrigidas ({correctedResults.length})
               </h2>
               <div className="space-y-4">
                 {correctedResults.map((result) => (
@@ -94,14 +120,14 @@ export default function Results() {
                       <div className="grid grid-cols-2 gap-4 mb-4">
                         <div>
                           <p className="text-gray-400 text-sm">Nota</p>
-                          <p className={`text-2xl font-bold ${getScorePercentage(result.score)}`}>
-                            {result.score}%
+                          <p className={`text-2xl font-bold ${result.score === null ? "" : getScorePercentage(result.score)}`}>
+                            {result.score === null ? "—" : `${result.score}%`}
                           </p>
                         </div>
                         <div>
                           <p className="text-gray-400 text-sm">Data de Correção</p>
                           <p className="text-sm">
-                            {new Date(result.correctedAt).toLocaleDateString("pt-BR")}
+                            {result.correctedAt ? new Date(result.correctedAt).toLocaleDateString("pt-BR") : "—"}
                           </p>
                         </div>
                       </div>
@@ -125,7 +151,7 @@ export default function Results() {
           {pendingResults.length > 0 && (
             <div>
               <h2 className="text-2xl font-bold mb-4 text-yellow-400">
-                ⏳ Atividades Aguardando Correção ({pendingResults.length})
+                Atividades Aguardando Correção ({pendingResults.length})
               </h2>
               <div className="space-y-4">
                 {pendingResults.map((result) => (
@@ -136,6 +162,13 @@ export default function Results() {
                         <p className="text-gray-400 text-sm">
                           {result.activity.description}
                         </p>
+                        {guestStudent && result.score !== null && (
+                          <p className="mt-2">
+                            Resultado automático: {result.activity.type === "MULTIPLE_CHOICE"
+                              ? `${result.score} de ${result.activity._count?.questions ?? "—"}`
+                              : `${result.score}%`}
+                          </p>
+                        )}
                       </div>
                       {getStatusBadge(result.status)}
                     </div>

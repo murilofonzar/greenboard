@@ -34,16 +34,16 @@ async function bootstrap() {
         '3. Professores enviam imagens/áudios em `POST /media/upload` e usam as URLs retornadas ao criar atividades.',
         '4. Arquivos enviados ficam disponíveis publicamente em `/uploads/<arquivo>`.',
     ].join('\n'))
-        .setVersion('1.1')
+        .setVersion('1.2.0')
         .addBearerAuth()
+        .addApiKey({ type: 'apiKey', in: 'header', name: 'X-Maintenance-Key' }, 'maintenanceKey')
         .addTag('Auth', 'Cadastro de alunos/professores, login e tokens')
         .addTag('Activities', 'Atividades, submissões e resultados')
         .addTag('Media', 'Upload de imagens e áudios para atividades')
+        .addTag('Manutenção', 'Limpeza de atividades e contas com chave de manutenção')
         .build();
     const document = swagger_1.SwaggerModule.createDocument(app, config);
-    swagger_1.SwaggerModule.setup('api/docs', app, document, {
-        swaggerOptions: { persistAuthorization: true },
-    });
+    swagger_1.SwaggerModule.setup('api/docs', app, document);
     const port = process.env.PORT || 3000;
     await app.listen(port);
     console.log(`✅ Aplicação rodando em http://localhost:${port}`);

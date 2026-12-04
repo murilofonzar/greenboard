@@ -74,13 +74,4 @@ export class RegisterStudentDTO extends BaseRegisterDTO {
   highSchoolYear?: HighSchoolGrade;
 }
 
-export class RegisterProfessorDTO extends BaseRegisterDTO {
-  @ApiPropertyOptional({
-    example: 'CODIGO-DA-ESCOLA',
-    description:
-      'Código de acesso para cadastro de professores. Obrigatório apenas se PROFESSOR_REGISTRATION_CODE estiver definido no servidor.',
-  })
-  @IsOptional()
-  @IsString()
-  accessCode?: string;
-}
+export class RegisterProfessorDTO extends BaseRegisterDTO {}

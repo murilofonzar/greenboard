@@ -1,5 +1,6 @@
 import {
   IsArray,
+  ArrayMaxSize,
   IsEnum,
   IsInt,
   IsNotEmpty,
@@ -7,6 +8,7 @@ import {
   IsNumber,
   IsString,
   MaxLength,
+  Matches,
   Min,
 } from 'class-validator';
 import { ApiProperty, ApiPropertyOptional, OmitType } from '@nestjs/swagger';
@@ -24,6 +26,12 @@ export class SubmitActivityDTO {
   @IsInt({ each: true })
   @Min(0, { each: true })
   answers?: number[];
+
+  @ApiPropertyOptional({ example: [[0], [0, 2]], description: 'Índices marcados em cada questão' })
+  @IsOptional()
+  @IsArray()
+  @IsArray({ each: true })
+  selectedOptions?: number[][];
 
   @ApiPropertyOptional({
     type: [String],
@@ -54,8 +62,18 @@ export class GuestSubmitActivityDTO extends SubmitActivityDTO {
 
 export class GuestActivityQueryDTO extends OmitType(GuestSubmitActivityDTO, [
   'answers',
+  'selectedOptions',
   'foundWords',
 ] as const) {}
+
+export class GuestResultsDTO extends GuestActivityQueryDTO {
+  @ApiProperty({ type: [String], description: 'Comprovantes privados recebidos ao enviar atividades' })
+  @IsArray()
+  @ArrayMaxSize(100)
+  @IsString({ each: true })
+  @Matches(/^[a-f0-9]{64}$/, { each: true })
+  receipts: string[];
+}
 
 export class CorrectSubmissionDTO {
   @ApiProperty({ example: 3 })

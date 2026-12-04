@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 import Login from "./pages/Login";
 import Activities from "./pages/Activities";
@@ -12,36 +12,52 @@ import EditActivity from "./pages/EditActivity";
 import CreateWordSearch from "./pages/CreateWordSearch";
 
 import { getAuth } from "./auth";
-import { clearAuthToken, setAuthToken } from "./api";
+import { clearAuthToken } from "./api";
+import type { Activity, GuestStudent } from "./types";
+
+type GuestSession = { student: GuestStudent; receipts: string[] };
+const GUEST_SESSION_KEY = "greenboard-guest-session";
+const EMPTY_RECEIPTS: string[] = [];
+
+function readGuestSession(): GuestSession | null {
+  try {
+    const value = sessionStorage.getItem(GUEST_SESSION_KEY);
+    return value ? JSON.parse(value) : null;
+  } catch {
+    return null;
+  }
+}
 
 export default function App() {
-  const [page, setPage] = useState("home");
-  const [logged, setLogged] = useState(false);
-  const [guestStudent, setGuestStudent] = useState<{
-    name: string;
-    gradeGroup: "ANOS_INICIAIS" | "ANOS_FINAIS";
-    grade: string;
-  } | null>(null);
-
-  const [selectedActivity, setSelectedActivity] =
-    useState<any>(null);
+  const [logged, setLogged] = useState(() => Boolean(getAuth()));
+  const [guestSession, setGuestSession] = useState(() => logged ? null : readGuestSession());
+  const [page, setPage] = useState(logged || guestSession ? "activities" : "home");
+  const guestStudent = guestSession?.student ?? null;
+  const guestReceipts = guestSession?.receipts ?? EMPTY_RECEIPTS;
 
   useEffect(() => {
-    const auth = getAuth();
+    if (guestSession) sessionStorage.setItem(GUEST_SESSION_KEY, JSON.stringify(guestSession));
+    else sessionStorage.removeItem(GUEST_SESSION_KEY);
+  }, [guestSession]);
 
-    if (auth) {
-      setAuthToken(auth.access_token);
-      setLogged(true);
-      setPage("activities");
-    }
-  }, []);
+  const addGuestReceipt = (receipt: string) => {
+    setGuestSession((session) => {
+      if (!session || session.receipts.includes(receipt)) return session;
+      return { ...session, receipts: [...session.receipts, receipt] };
+    });
+  };
+
+  const [selectedActivity, setSelectedActivity] =
+    useState<Activity | null>(null);
+
+  const openLogin = useCallback(() => setPage("login"), []);
 
   const logout = () => {
     localStorage.removeItem("auth");
     clearAuthToken();
 
     setLogged(false);
-    setGuestStudent(null);
+    setGuestSession(null);
     setPage("home");
     setSelectedActivity(null);
   };
@@ -50,7 +66,7 @@ export default function App() {
   if (page === "home") {
     return (
       <Home
-        onStart={() => setPage("login")}
+        onStart={openLogin}
       />
     );
   }
@@ -61,12 +77,12 @@ export default function App() {
       return (
         <Login
           onLogin={() => {
-            setGuestStudent(null);
+            setGuestSession(null);
             setLogged(true);
             setPage("activities");
           }}
           onGuest={(student) => {
-            setGuestStudent(student);
+            setGuestSession({ student, receipts: [] });
             setPage("activities");
           }}
           goRegister={() => setPage("register")}
@@ -84,20 +100,22 @@ export default function App() {
   }
 
   return (
-    <div className="flex min-h-screen">
+    <div className="flex h-[100dvh] flex-col overflow-hidden md:flex-row">
       <Sidebar
+        page={page}
         setPage={setPage}
         logout={logout}
         guestStudent={guestStudent}
       />
 
-      <div className="flex-1 overflow-auto">
+      <main className="min-h-0 min-w-0 flex-1 overflow-y-auto">
 
         {page === "activities" && (
           <Activities
             setPage={setPage}
             setSelectedActivity={setSelectedActivity}
             guestStudent={guestStudent}
+            onGuestReceipt={addGuestReceipt}
           />
         )}
 
@@ -115,7 +133,7 @@ export default function App() {
         )}
 
         {page === "results" && (
-          <Results />
+          <Results guestStudent={guestStudent} guestReceipts={guestReceipts} />
         )}
 
         {page === "submissions" && (
@@ -129,7 +147,7 @@ export default function App() {
           />
         )}
 
-      </div>
+      </main>
     </div>
   );
 }

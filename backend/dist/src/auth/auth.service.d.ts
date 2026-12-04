@@ -46,7 +46,6 @@ export declare class AuthService {
     }>;
     private createUser;
     private resolveStudentAcademicData;
-    private assertProfessorAccessCode;
     login(email: string, password: string): Promise<{
         access_token: string;
         refresh_token: string;

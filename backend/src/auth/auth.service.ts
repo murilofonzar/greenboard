@@ -2,13 +2,11 @@ import {
   Injectable,
   UnauthorizedException,
   BadRequestException,
-  ForbiddenException,
   NotFoundException,
   Logger,
 } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import * as bcrypt from 'bcrypt';
-import { createHash, timingSafeEqual } from 'crypto';
 import { PrismaService } from '../prisma/prisma.service';
 import { RegisterProfessorDTO, RegisterStudentDTO } from './dto/register.dto';
 import { EducationLevel, Grade, GradeGroup, Prisma, Role, User } from '@prisma/client';
@@ -44,8 +42,6 @@ export class AuthService {
   }
 
   async registerProfessor(data: RegisterProfessorDTO) {
-    this.assertProfessorAccessCode(data.accessCode);
-
     return this.createUser({
       name: data.name,
       email: data.email,
@@ -121,17 +117,6 @@ export class AuthService {
       gradeGroup: GradeGroup.ENSINO_MEDIO,
       highSchoolYear: data.highSchoolYear,
     };
-  }
-
-  private assertProfessorAccessCode(accessCode?: string) {
-    const expected = process.env.PROFESSOR_REGISTRATION_CODE;
-    if (!expected) return;
-
-    const digest = (value: string) => createHash('sha256').update(value).digest();
-
-    if (!accessCode || !timingSafeEqual(digest(accessCode), digest(expected))) {
-      throw new ForbiddenException('Código de acesso de professor inválido');
-    }
   }
 
   async login(email: string, password: string) {

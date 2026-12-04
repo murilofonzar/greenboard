@@ -1,14 +1,18 @@
+import type { ComponentPropsWithoutRef } from "react";
+
 export default function Button({
   children,
   className = "",
   ...props
-}: any) {
+}: ComponentPropsWithoutRef<"button">) {
   return (
     <button
       className={`
         w-full
         bg-green-700
         hover:bg-green-600
+        disabled:cursor-not-allowed
+        disabled:opacity-60
         text-white
         font-semibold
         py-3

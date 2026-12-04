@@ -2,7 +2,7 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { AuthService } from './auth.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { JwtService } from '@nestjs/jwt';
-import { BadRequestException, ForbiddenException, UnauthorizedException } from '@nestjs/common';
+import { BadRequestException, UnauthorizedException } from '@nestjs/common';
 import * as bcrypt from 'bcrypt';
 import { User } from '@prisma/client';
 
@@ -134,19 +134,7 @@ describe('AuthService', () => {
       birthDate: '1985-01-01',
     };
 
-    afterEach(() => {
-      delete process.env.PROFESSOR_REGISTRATION_CODE;
-    });
-
-    it('should reject invalid access code when configured', async () => {
-      process.env.PROFESSOR_REGISTRATION_CODE = 'secret-code';
-
-      await expect(
-        service.registerProfessor({ ...dto, accessCode: 'wrong' }),
-      ).rejects.toThrow(ForbiddenException);
-    });
-
-    it('should register professor with role PROFESSOR', async () => {
+    it('should register a professor using the basic registration data', async () => {
       jest.spyOn(prismaService.user, 'findUnique').mockResolvedValue(null);
       jest.spyOn(prismaService.user, 'create').mockResolvedValue({
         id: '2',

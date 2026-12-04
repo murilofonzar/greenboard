@@ -25,7 +25,7 @@ api.interceptors.response.use(
     const originalRequest = error.config;
 
     // Se for erro 401 e ainda não tentamos renovar
-    if (error.response?.status === 401 && !originalRequest._retry) {
+    if (error.response?.status === 401 && originalRequest && originalRequest.url !== "/auth/login" && !originalRequest._retry) {
       originalRequest._retry = true;
 
       try {
@@ -49,7 +49,7 @@ api.interceptors.response.use(
 
           return api(originalRequest);
         }
-      } catch (refreshError) {
+      } catch {
         localStorage.removeItem("auth");
         window.location.href = "/login";
       }

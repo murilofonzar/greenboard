@@ -1,0 +1,542 @@
+{
+  "info": {
+    "name": "Greenboard API",
+    "description": "Cadastros, sessão, fluxo de atividades, exportação CSV e manutenção opcional. Use um banco de teste.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Fluxo de teste",
+      "item": [
+        {
+          "name": "Cadastrar professor",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/register/professor",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Ana Professora\",\n  \"email\": \"{{professorEmail}}\",\n  \"password\": \"{{demoPassword}}\",\n  \"birthDate\": \"1990-01-20\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Cadastrar aluno do 8º ano",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/register/student",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"João Aluno\",\n  \"email\": \"{{studentEmail}}\",\n  \"password\": \"{{demoPassword}}\",\n  \"birthDate\": \"2012-03-15\",\n  \"educationLevel\": \"ENSINO_FUNDAMENTAL\",\n  \"grade\": \"OITAVO_ANO\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Login de professor",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{professorEmail}}\",\n  \"password\": \"{{demoPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) {",
+                  "  pm.collectionVariables.set(\"professorToken\", pm.response.json().access_token);",
+                  "  pm.collectionVariables.set(\"professorRefreshToken\", pm.response.json().refresh_token);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Login de aluno",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{studentEmail}}\",\n  \"password\": \"{{demoPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) {",
+                  "  pm.collectionVariables.set(\"studentToken\", pm.response.json().access_token);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Consultar perfil do professor",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/auth/me",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{professorToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Renovar sessão do professor",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/refresh",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"refreshToken\": \"{{professorRefreshToken}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) {",
+                  "  pm.collectionVariables.set(\"professorToken\", pm.response.json().access_token);",
+                  "  pm.collectionVariables.set(\"professorRefreshToken\", pm.response.json().refresh_token);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Criar atividade de exemplo",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/activities",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Vocabulário em inglês\",\n  \"description\": \"Selecione a tradução correta.\",\n  \"type\": \"MULTIPLE_CHOICE\",\n  \"educationLevel\": \"ENSINO_FUNDAMENTAL\",\n  \"gradeGroup\": \"ANOS_FINAIS\",\n  \"grade\": \"OITAVO_ANO\",\n  \"questions\": [\n    {\n      \"statement\": \"Qual é a tradução de casa?\",\n      \"options\": [\n        \"House\",\n        \"Tree\"\n      ],\n      \"answer\": 0\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{professorToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+                  "if (pm.response.code === 201) {",
+                  "  pm.collectionVariables.set(\"activityId\", pm.response.json().id);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Publicar atividade",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/activities/{{activityId}}/publish",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{professorToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Entregar atividade como aluno",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/activities/{{activityId}}/submit",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"answers\": [\n    0\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{studentToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Consultar respostas do professor",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/activities/results/professor",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{professorToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Exportar respostas em CSV",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/activities/results/professor/export",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{professorToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Retorna um CSV com gabarito e acerto', () => {",
+                  "  pm.expect(pm.response.headers.get('Content-Type')).to.include('text/csv');",
+                  "  pm.expect(pm.response.text()).to.include('Gabarito');",
+                  "  pm.expect(pm.response.text()).to.include('Acertou');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Manutenção",
+      "description": "As chamadas de limpeza exigem chave e confirmação de uso único na coleção.",
+      "item": [
+        {
+          "name": "Limpar atividades",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "X-Maintenance-Key",
+                "value": "{{maintenanceKey}}"
+              },
+              {
+                "key": "X-Confirm-Reset",
+                "value": "{{confirmedReset}}"
+              }
+            ],
+            "url": "{{baseUrl}}/maintenance/activities",
+            "description": "Apaga atividades e entregas de toda a instância. Informe DELETE_ACTIVITIES em confirmActivitiesReset para enviar."
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const confirmation = pm.collectionVariables.get(\"confirmActivitiesReset\");",
+                  "const key = pm.variables.get('maintenanceKey');",
+                  "if (confirmation !== \"DELETE_ACTIVITIES\" || !key || key.trim().length < 32) {",
+                  "  pm.execution.skipRequest();",
+                  "}",
+                  "pm.variables.set('confirmedReset', confirmation);",
+                  "pm.collectionVariables.set(\"confirmActivitiesReset\", '');"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Retorna os totais excluídos', () => pm.expect(pm.response.json()).to.have.keys('activities', 'submissions', 'accounts'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Limpar todas as contas",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "X-Maintenance-Key",
+                "value": "{{maintenanceKey}}"
+              },
+              {
+                "key": "X-Confirm-Reset",
+                "value": "{{confirmedReset}}"
+              }
+            ],
+            "url": "{{baseUrl}}/maintenance/accounts",
+            "description": "Apaga contas, atividades e entregas de toda a instância. Informe DELETE_ACCOUNTS em confirmAccountsReset para enviar."
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const confirmation = pm.collectionVariables.get(\"confirmAccountsReset\");",
+                  "const key = pm.variables.get('maintenanceKey');",
+                  "if (confirmation !== \"DELETE_ACCOUNTS\" || !key || key.trim().length < 32) {",
+                  "  pm.execution.skipRequest();",
+                  "}",
+                  "pm.variables.set('confirmedReset', confirmation);",
+                  "pm.collectionVariables.set(\"confirmAccountsReset\", '');"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Retorna os totais excluídos', () => pm.expect(pm.response.json()).to.have.keys('activities', 'submissions', 'accounts'));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:3000"
+    },
+    {
+      "key": "professorEmail",
+      "value": "ana.professora@example.test"
+    },
+    {
+      "key": "studentEmail",
+      "value": "joao.aluno@example.test"
+    },
+    {
+      "key": "demoPassword",
+      "value": "Exemplo123"
+    },
+    {
+      "key": "professorToken",
+      "value": ""
+    },
+    {
+      "key": "professorRefreshToken",
+      "value": ""
+    },
+    {
+      "key": "studentToken",
+      "value": ""
+    },
+    {
+      "key": "activityId",
+      "value": ""
+    },
+    {
+      "key": "maintenanceKey",
+      "value": ""
+    },
+    {
+      "key": "confirmActivitiesReset",
+      "value": ""
+    },
+    {
+      "key": "confirmAccountsReset",
+      "value": ""
+    }
+  ]
+}

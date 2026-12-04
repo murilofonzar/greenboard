@@ -9,12 +9,13 @@ var __metadata = (this && this.__metadata) || function (k, v) {
     if (typeof Reflect === "object" && typeof Reflect.metadata === "function") return Reflect.metadata(k, v);
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.CorrectSubmissionDTO = exports.GuestActivityQueryDTO = exports.GuestSubmitActivityDTO = exports.SubmitActivityDTO = void 0;
+exports.CorrectSubmissionDTO = exports.GuestResultsDTO = exports.GuestActivityQueryDTO = exports.GuestSubmitActivityDTO = exports.SubmitActivityDTO = void 0;
 const class_validator_1 = require("class-validator");
 const swagger_1 = require("@nestjs/swagger");
 const client_1 = require("@prisma/client");
 class SubmitActivityDTO {
     answers;
+    selectedOptions;
     foundWords;
 }
 exports.SubmitActivityDTO = SubmitActivityDTO;
@@ -30,6 +31,13 @@ __decorate([
     (0, class_validator_1.Min)(0, { each: true }),
     __metadata("design:type", Array)
 ], SubmitActivityDTO.prototype, "answers", void 0);
+__decorate([
+    (0, swagger_1.ApiPropertyOptional)({ example: [[0], [0, 2]], description: 'Índices marcados em cada questão' }),
+    (0, class_validator_1.IsOptional)(),
+    (0, class_validator_1.IsArray)(),
+    (0, class_validator_1.IsArray)({ each: true }),
+    __metadata("design:type", Array)
+], SubmitActivityDTO.prototype, "selectedOptions", void 0);
 __decorate([
     (0, swagger_1.ApiPropertyOptional)({
         type: [String],
@@ -66,10 +74,23 @@ __decorate([
 ], GuestSubmitActivityDTO.prototype, "grade", void 0);
 class GuestActivityQueryDTO extends (0, swagger_1.OmitType)(GuestSubmitActivityDTO, [
     'answers',
+    'selectedOptions',
     'foundWords',
 ]) {
 }
 exports.GuestActivityQueryDTO = GuestActivityQueryDTO;
+class GuestResultsDTO extends GuestActivityQueryDTO {
+    receipts;
+}
+exports.GuestResultsDTO = GuestResultsDTO;
+__decorate([
+    (0, swagger_1.ApiProperty)({ type: [String], description: 'Comprovantes privados recebidos ao enviar atividades' }),
+    (0, class_validator_1.IsArray)(),
+    (0, class_validator_1.ArrayMaxSize)(100),
+    (0, class_validator_1.IsString)({ each: true }),
+    (0, class_validator_1.Matches)(/^[a-f0-9]{64}$/, { each: true }),
+    __metadata("design:type", Array)
+], GuestResultsDTO.prototype, "receipts", void 0);
 class CorrectSubmissionDTO {
     score;
     feedback;

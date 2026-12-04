@@ -49,10 +49,22 @@ export interface User {
   name: string;
   email: string;
   role: Role;
-  educationLevel?: EducationLevel;
-  gradeGroup?: GradeGroup;
-  grade?: Grade;
-  highSchoolYear?: HighSchoolGrade;
+  educationLevel: EducationLevel | null;
+  gradeGroup: GradeGroup | null;
+  grade: Grade | null;
+  highSchoolYear: HighSchoolGrade | null;
+}
+
+export interface AuthResponse {
+  access_token: string;
+  refresh_token: string;
+  user: User;
+}
+
+export interface GuestStudent {
+  name: string;
+  gradeGroup: "ANOS_INICIAIS" | "ANOS_FINAIS";
+  grade: string;
 }
 
 export interface Question {
@@ -60,6 +72,10 @@ export interface Question {
   statement: string;
   options: string[];
   answer?: number;
+  multipleSelection?: boolean;
+  correctOptions?: number[];
+  optionImageUrls?: string[];
+  optionAudioUrls?: string[];
   imageUrl?: string | null;
   audioUrl?: string | null;
 }
@@ -83,11 +99,11 @@ export interface MediaUploadResponse {
 }
 
 export interface WordSearch {
-  id: string;
   grid: string[];
   words: string[];
-  orientation: string[];
-  positions: string[];
+  id?: string;
+  orientation?: string[];
+  positions?: string[];
 }
 
 export interface Activity {
@@ -102,7 +118,7 @@ export interface Activity {
   highSchoolYear?: HighSchoolGrade;
   professorId: string;
   questions?: Question[];
-  wordSearch?: WordSearch;
+  wordSearch?: WordSearch | null;
   media?: ActivityMedia[];
   createdAt: string;
   updatedAt: string;
@@ -115,6 +131,7 @@ export interface Submission {
   guestClass?: string | null;
   activityId: string;
   answers?: number[];
+  selectedOptions?: number[][] | null;
   foundWords?: string[];
   score?: number;
   feedback?: string;
